@@ -34,15 +34,12 @@
                 <button id="btnViewLeague" type="button" class="view-tab hidden">FASE GRUP</button>
                 <button id="btnViewBracket" type="button" class="view-tab active">BRACKET</button>
                 <button id="btnViewStadium" type="button" class="view-tab">STADIUM LIVE</button>
+                <button id="btnViewStats" type="button" class="view-tab">STATISTIK</button>
             </nav>
 
             <div class="top-controls">
                 <button id="btnOpenLibrary" type="button" class="tool-btn" title="Kelola Turnamen Tersimpan, Export & Import JSON">
                     <span class="btn-text">SIMPANAN</span>
-                </button>
-
-                <button id="btnOpenTopScorers" type="button" class="tool-btn" title="Klasemen Top Skor Turnamen">
-                    <span class="btn-text">TOP SKOR</span>
                 </button>
 
                 <button id="btnNewTournamentTop" type="button" class="tool-btn" style="border-color:rgba(245,184,0,0.45); color:var(--l1-gold);">
@@ -181,6 +178,10 @@
                         <span>ACAK UNDIAN</span>
                     </button>
 
+                    <button id="btnSkipBracketRound" type="button" class="tool-btn skip-md-btn" title="Simulasi otomatis semua laga siap main di babak aktif">
+                        <span>SKIP BABAK</span>
+                    </button>
+
                     <button id="btnResetTournament" type="button" class="tool-btn" style="color:#ff8080; border-color:rgba(229,37,37,0.35);">
                         <span>RESET SKOR</span>
                     </button>
@@ -213,6 +214,39 @@
             <div class="pan-hint-bar">
                 <span>KLIK KIRI + DRAG ATAU TAHAN [SPACE] + DRAG UNTUK GESER BAGAN</span>
                 <span id="panHintRight">KLIK MATCH UNTUK MAIN DI STADION</span>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 3: TOURNAMENT STATISTICS CENTER
+             ================================================================ -->
+        <section id="statsView" class="league-view hidden">
+            <div class="bracket-header">
+                <div class="tournament-identity">
+                    <div class="tournament-meta-row">
+                        <span id="statsModePill" class="meta-pill accent-ucl">STATISTIK TURNAMEN</span>
+                        <span class="meta-pill">PEMAIN &amp; KLUB // LIVE TELEMETRY</span>
+                    </div>
+                    <h2 id="statsTournamentName" class="tournament-name-heading">UEFA CHAMPIONS LEAGUE</h2>
+                </div>
+            </div>
+
+            <div class="league-body">
+                <div id="statsKpiGrid" class="stats-kpi-grid"></div>
+
+                <div class="panel-block">
+                    <div class="panel-block-head" style="flex-wrap:wrap;">
+                        <div class="picker-tabs" id="statsTabs" style="margin:0; border:none; padding:0;">
+                            <button type="button" class="picker-tab active" data-stat="scorers">TOP SKOR</button>
+                            <button type="button" class="picker-tab" data-stat="assists">TOP ASSIST</button>
+                            <button type="button" class="picker-tab" data-stat="club_goals">GOL KLUB</button>
+                            <button type="button" class="picker-tab" data-stat="clean_sheets">CLEAN SHEET</button>
+                            <button type="button" class="picker-tab" data-stat="defense">PERTAHANAN</button>
+                            <button type="button" class="picker-tab" data-stat="wins">MENANG</button>
+                        </div>
+                    </div>
+                    <div id="statsTableBody" class="stats-table-container" style="max-height:none; border:none;"></div>
+                </div>
             </div>
         </section>
 
@@ -556,6 +590,9 @@
                                 <button id="btnDeskBracket" type="button" class="desk-btn">
                                     <span id="deskBackBtnLabel">KE BRACKET</span>
                                 </button>
+                                <button id="btnSkipLiveMatch" type="button" class="desk-btn skip-md-btn" title="Skip &amp; simulasi hasil akhir match ini secara otomatis">
+                                    <span>SKIP MATCH</span>
+                                </button>
                                 <button id="btnUndo" type="button" class="desk-btn" disabled title="Batalkan tendangan terakhir (Z)">
                                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
                                         <path d="M3 10h10a8 8 0 0 1 8 8v2M3 10l6 6M3 10l6-6"/>
@@ -576,10 +613,11 @@
                     <div class="ledger-zone">
                         <div class="zone-header">
                             <div class="zone-title">
-                                <span id="ledgerTitle">SHOOTOUT LEDGER</span>
-                                <div id="ledgerModeTabs" class="segmented-switch ledger-tabs hidden" role="tablist">
+                                <span id="ledgerTitle" class="hidden">SHOOTOUT LEDGER</span>
+                                <div id="ledgerModeTabs" class="segmented-switch ledger-tabs" role="tablist">
                                     <button id="btnTabTimeline" type="button" class="seg-btn active-ucl" role="tab">TIMELINE</button>
-                                    <button id="btnTabLiveStandings" type="button" class="seg-btn" role="tab">LIVE KLASEMEN</button>
+                                    <button id="btnTabLiveStandings" type="button" class="seg-btn hidden" role="tab">LIVE KLASEMEN</button>
+                                    <button id="btnTabFormation" type="button" class="seg-btn" role="tab">FORMASI</button>
                                 </div>
                             </div>
                             <span class="up-next-readout" id="historyCount">0 KICKS</span>
@@ -612,6 +650,58 @@
                                 </thead>
                                 <tbody id="liveStandingsBody"></tbody>
                             </table>
+                        </div>
+
+                        <!-- INLINE TACTICAL FORMATION & LIVE GOAL/ASSIST PANE -->
+                        <div id="ledgerFormationPane" class="inline-formation-pane hidden">
+                            <div class="inline-formation-bar">
+                                <div class="segmented-switch" id="formationTeamTabs">
+                                    <button id="btnFormTeamA" type="button" class="seg-btn active-ucl">TEAM A</button>
+                                    <button id="btnFormTeamB" type="button" class="seg-btn">TEAM B</button>
+                                </div>
+                                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                                    <select id="selectFormationShape" class="md-select" style="height:26px; font-size:10px;">
+                                        <option value="4-3-3">4-3-3</option>
+                                        <option value="4-2-3-1">4-2-3-1</option>
+                                        <option value="4-4-2">4-4-2</option>
+                                        <option value="3-5-2">3-5-2</option>
+                                        <option value="3-4-3">3-4-3</option>
+                                        <option value="4-1-4-1">4-1-4-1</option>
+                                        <option value="5-3-2">5-3-2</option>
+                                    </select>
+                                    <button id="btnResetFormation" type="button" class="mini-action-chip" title="Reset ke Starting XI default">RESET</button>
+                                </div>
+                            </div>
+
+                            <div class="inline-formation-split">
+                                <div class="tactical-pitch is-compact" id="tacticalPitch">
+                                    <div class="pitch-lines" aria-hidden="true">
+                                        <div class="pitch-halfline"></div>
+                                        <div class="pitch-circle"></div>
+                                        <div class="pitch-box-top"></div>
+                                        <div class="pitch-box-bottom"></div>
+                                    </div>
+                                    <div class="pitch-rows" id="tacticalPitchRows"></div>
+                                </div>
+
+                                <div class="formation-bench-panel is-compact">
+                                    <div class="formation-bench-head">
+                                        <span class="field-label" style="color:#ffffff;">BENCH</span>
+                                        <span id="formationSelectionHint" class="field-label" style="color:var(--l1-gold);">KLIK TUKAR</span>
+                                    </div>
+                                    <div id="formationBenchList" class="formation-bench-list"></div>
+                                    <form id="formationAddPlayerForm" class="formation-add-form">
+                                        <input id="inputCustomPlayerName" type="text" maxlength="24" class="text-input" placeholder="+ Pemain..." style="height:26px; font-size:11px;">
+                                        <select id="selectCustomPlayerPos" class="md-select" style="height:26px; font-size:9px;">
+                                            <option value="FW">FW</option>
+                                            <option value="MF">MF</option>
+                                            <option value="DF">DF</option>
+                                            <option value="GK">GK</option>
+                                        </select>
+                                        <button type="submit" class="preset-chip" style="height:26px; padding:0 7px;">+</button>
+                                    </form>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1146,11 +1236,48 @@
         </div>
     </div>
 
+    <!-- ====================================================================
+         MODAL 9: PROFIL & STATISTIK KLUB (KLIK KLUB DI KLASEMEN)
+         ==================================================================== -->
+    <div id="clubProfileModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="clubProfileName">
+        <div class="modal-panel wide club-profile-panel">
+            <div class="modal-head club-profile-head">
+                <div class="club-profile-ident">
+                    <span id="clubProfileColorBar" class="club-profile-color-bar"></span>
+                    <img id="clubProfileBadge" class="club-profile-badge hidden" src="" alt="">
+                    <div>
+                        <h3 id="clubProfileName" class="modal-title">Nama Klub</h3>
+                        <span id="clubProfileSub" class="field-label">STATISTIK KESELURUHAN MUSIM</span>
+                    </div>
+                </div>
+                <button id="btnCloseClubProfile" type="button" class="modal-close" aria-label="Tutup">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+            </div>
+
+            <div id="clubProfileKpis" class="club-profile-kpis"></div>
+
+            <div class="picker-tabs club-profile-tabs" id="clubProfileTabs" role="tablist">
+                <button type="button" class="picker-tab active" data-cptab="formation">FORMASI</button>
+                <button type="button" class="picker-tab" data-cptab="squad">SKUAD</button>
+                <button type="button" class="picker-tab" data-cptab="matches">RIWAYAT LAGA</button>
+                <button type="button" class="picker-tab" data-cptab="leaders">TOP PEMAIN</button>
+            </div>
+
+            <div id="clubProfileBody" class="club-profile-body"></div>
+
+            <div class="modal-footer">
+                <button id="btnCloseClubProfileFoot" type="button" class="btn-ghost-action">Tutup</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modular Scripts (classic order so index.html works both via HTTP & file://) -->
     <script src="js/audio.js"></script>
     <script src="js/match.js"></script>
     <script src="js/shootout.js"></script>
     <script src="js/teams.js"></script>
+    <script src="js/squads-data.js"></script>
     <script src="js/competitions.js"></script>
     <script src="js/league.js"></script>
     <script src="js/bracket.js"></script>

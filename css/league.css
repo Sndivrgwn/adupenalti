@@ -349,6 +349,36 @@
     border-color: var(--l1-gold);
 }
 
+.fixture-skip-btn {
+    padding: 3px 7px;
+    background: #060a12;
+    border: 1px solid rgba(94, 242, 150, 0.42);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #5ef296;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.fixture-skip-btn:hover {
+    background: rgba(22, 199, 89, 0.18);
+    border-color: #5ef296;
+    color: #ffffff;
+}
+
+.skip-md-btn {
+    border-color: rgba(94, 242, 150, 0.48) !important;
+    color: #5ef296 !important;
+}
+
+.skip-md-btn:hover:not(:disabled) {
+    background: rgba(22, 199, 89, 0.18) !important;
+    border-color: #5ef296 !important;
+    color: #ffffff !important;
+}
+
 /* 5-Match Form Pips in Standings */
 .form-pips {
     display: inline-flex;
@@ -1207,6 +1237,68 @@
     .wizard-groups-grid,
     .wizard-league-table-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+/* ==========================================================================
+   TOURNAMENT STATISTICS CENTER MODAL (STATISTIK)
+   ========================================================================== */
+.stats-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.stats-kpi-card {
+    padding: 10px 12px;
+    background: #070b12;
+    border: 1px solid var(--border-strong);
+    border-top: 2px solid var(--ucl-cobalt-bright);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.stats-kpi-card.gold { border-top-color: var(--l1-gold); }
+.stats-kpi-card.green { border-top-color: var(--signal-goal); }
+.stats-kpi-card.red { border-top-color: var(--signal-miss); }
+
+.stats-kpi-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+}
+
+.stats-kpi-val {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.stats-table-container {
+    max-height: 360px;
+    overflow-y: auto;
+    border: 1px solid var(--border-hairline);
+    background: #070b12;
+}
+
+.stats-highlight-num {
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--l1-gold) !important;
+}
+
+@media (max-width: 720px) {
+    .stats-kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
     }
 }
 

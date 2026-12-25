@@ -760,6 +760,298 @@
         }
     }
 
+    /**
+     * Computes full Tournament Statistics:
+     * - Summary KPIs (matches, goals, avgGoals, redCards)
+     * - Top Scorers & Top Assists (with club badges)
+     * - Club Leaderboards: Most Goals, Most Clean Sheets, Best Defense, Most Wins
+     */
+    function computeTournamentStats(tournament) {
+        const playerMap = new Map();
+        const clubMap = new Map();
+        let totalMatches = 0;
+        let totalGoals = 0;
+        let totalRedCards = 0;
+
+        const ensureClub = (teamObj) => {
+            if (!teamObj || !teamObj.name) return null;
+            const key = teamObj.name;
+            if (!clubMap.has(key)) {
+                clubMap.set(key, {
+                    team: teamObj.name,
+                    abbr: teamObj.abbr || 'TEM',
+                    color: teamObj.color || '#1e40af',
+                    badge: teamObj.badge || '',
+                    played: 0,
+                    won: 0,
+                    drawn: 0,
+                    lost: 0,
+                    gf: 0,
+                    ga: 0,
+                    cs: 0,
+                    redCards: 0,
+                });
+            }
+            return clubMap.get(key);
+        };
+
+        const ensurePlayer = (name, teamObj) => {
+            const clean = (name || '').trim();
+            if (!clean || !teamObj) return null;
+            const key = `${clean.toLowerCase()}::${teamObj.name}`;
+            if (!playerMap.has(key)) {
+                playerMap.set(key, {
+                    name: clean,
+                    team: teamObj.name,
+                    abbr: teamObj.abbr || 'TEM',
+                    color: teamObj.color || '#1e40af',
+                    badge: teamObj.badge || '',
+                    goals: 0,
+                    assists: 0,
+                });
+            }
+            return playerMap.get(key);
+        };
+
+        const scanGoals = (goals, teamA, teamB) => {
+            (goals || []).forEach((g) => {
+                const tm = g.team === 'A' ? teamA : teamB;
+                if (!tm) return;
+                if (g.scorer) {
+                    const p = ensurePlayer(g.scorer, tm);
+                    if (p) p.goals++;
+                }
+                if (g.assist) {
+                    const a = ensurePlayer(g.assist, tm);
+                    if (a) a.assists++;
+                }
+            });
+        };
+
+        const recordFixtureScore = (teamA, teamB, sA, sB, rA = 0, rB = 0) => {
+            const cA = ensureClub(teamA);
+            const cB = ensureClub(teamB);
+            if (!cA || !cB) return;
+            totalMatches++;
+            totalGoals += (sA + sB);
+            totalRedCards += (rA + rB);
+
+            cA.played++; cB.played++;
+            cA.gf += sA; cA.ga += sB;
+            cB.gf += sB; cB.ga += sA;
+            cA.redCards += rA; cB.redCards += rB;
+            if (sB === 0) cA.cs++;
+            if (sA === 0) cB.cs++;
+            if (sA > sB) { cA.won++; cB.lost++; }
+            else if (sB > sA) { cB.won++; cA.lost++; }
+            else { cA.drawn++; cB.drawn++; }
+        };
+
+        const scanMatch = (m) => {
+            if (!m || !m.teamA || !m.teamB || m.isByeMatch || m.isSolo) return;
+            if (m.twoLeg) {
+                if (m.leg1 && m.leg1.completed) {
+                    scanGoals(m.leg1.goals, m.teamA, m.teamB);
+                    recordFixtureScore(m.teamA, m.teamB, m.leg1.scoreA || 0, m.leg1.scoreB || 0);
+                }
+                if (m.leg2 && m.leg2.completed) {
+                    scanGoals(m.leg2.goals, m.teamA, m.teamB);
+                    recordFixtureScore(m.teamA, m.teamB, m.leg2.scoreA || 0, m.leg2.scoreB || 0, (m.clock && m.clock.redCardsA) || 0, (m.clock && m.clock.redCardsB) || 0);
+                } else if (m.clock && m.clock.phase !== 'PRE' && m.currentLeg === 2) {
+                    scanGoals(m.clock.goals, m.teamA, m.teamB);
+                }
+                return;
+            }
+            if (m.clock) {
+                scanGoals(m.clock.goals, m.teamA, m.teamB);
+                if (m.completed) {
+                    recordFixtureScore(m.teamA, m.teamB, m.clock.scoreA || 0, m.clock.scoreB || 0, m.clock.redCardsA || 0, m.clock.redCardsB || 0);
+                }
+            }
+        };
+
+        if (tournament.league && tournament.league.fixtures) {
+            tournament.league.fixtures.forEach(scanMatch);
+        }
+        if (tournament.groups) {
+            tournament.groups.forEach((g) => g.fixtures.forEach(scanMatch));
+        }
+        if (tournament.matches) {
+            Object.values(tournament.matches).forEach(scanMatch);
+        }
+
+        const players = Array.from(playerMap.values());
+        const clubs = Array.from(clubMap.values()).filter((c) => c.played > 0);
+
+        const topScorers = players
+            .filter((p) => p.goals > 0)
+            .sort((a, b) => (b.goals - a.goals) || (b.assists - a.assists) || a.name.localeCompare(b.name));
+
+        const topAssists = players
+            .filter((p) => p.assists > 0)
+            .sort((a, b) => (b.assists - a.assists) || (b.goals - a.goals) || a.name.localeCompare(b.name));
+
+        const mostGoals = [...clubs].sort((a, b) => (b.gf - a.gf) || ((b.gf - b.ga) - (a.gf - a.ga)) || a.team.localeCompare(b.team));
+        const mostCleanSheets = [...clubs].sort((a, b) => (b.cs - a.cs) || (a.ga - b.ga) || a.team.localeCompare(b.team));
+        const bestDefense = [...clubs].sort((a, b) => (a.ga / a.played - b.ga / b.played) || (a.ga - b.ga) || (b.cs - a.cs));
+        const mostWins = [...clubs].sort((a, b) => (b.won - a.won) || ((b.gf - b.ga) - (a.gf - a.ga)) || a.team.localeCompare(b.team));
+
+        return {
+            summary: {
+                totalMatches,
+                totalGoals,
+                avgGoals: totalMatches > 0 ? (totalGoals / totalMatches).toFixed(2) : '0.00',
+                totalRedCards,
+            },
+            topScorers,
+            topAssists,
+            mostGoals,
+            mostCleanSheets,
+            bestDefense,
+            mostWins,
+        };
+    }
+
+    /**
+     * Computes a comprehensive season profile for a single club:
+     * record (M/W/D/L/GF/GA/GD/PTS/CS/Form), match history (completed + upcoming),
+     * per-player season goal & assist totals, and most recent saved lineup (if any).
+     */
+    function computeClubProfile(tournament, clubName) {
+        if (!tournament || !clubName) return null;
+        const target = clubName.trim().toLowerCase();
+
+        // 1. Find team object
+        let team = null;
+        const scanTeam = (t) => {
+            if (!team && t && t.name && t.name.trim().toLowerCase() === target) team = t;
+        };
+        (tournament.teams || []).forEach(scanTeam);
+        if (tournament.league && tournament.league.teams) tournament.league.teams.forEach(scanTeam);
+        if (tournament.groups) {
+            tournament.groups.forEach((g) => (g.teams || []).forEach(scanTeam));
+        }
+        if (tournament.rounds) {
+            tournament.rounds.forEach((r) => r.matches.forEach((m) => { scanTeam(m.teamA); scanTeam(m.teamB); }));
+        }
+        if (!team) {
+            team = { name: clubName, abbr: clubName.slice(0, 3).toUpperCase(), color: '#1e40af', badge: '' };
+        }
+
+        const record = {
+            played: 0, won: 0, drawn: 0, lost: 0,
+            gf: 0, ga: 0, gd: 0, pts: 0, cs: 0, redCards: 0,
+            form: [],
+        };
+        const matches = [];
+        const playerMap = new Map();
+        let savedLineup = null;
+
+        const addPlayerStat = (name, type) => {
+            const clean = (name || '').trim();
+            if (!clean) return;
+            const k = clean.toLowerCase();
+            if (!playerMap.has(k)) playerMap.set(k, { name: clean, goals: 0, assists: 0 });
+            if (type === 'g') playerMap.get(k).goals++;
+            if (type === 'a') playerMap.get(k).assists++;
+        };
+
+        const processFixture = (fx, stageLabel) => {
+            if (!fx || !fx.teamA || !fx.teamB) return;
+            const isHome = fx.teamA.name && fx.teamA.name.trim().toLowerCase() === target;
+            const isAway = fx.teamB.name && fx.teamB.name.trim().toLowerCase() === target;
+            if (!isHome && !isAway) return;
+
+            const side = isHome ? 'A' : 'B';
+            const opponent = isHome ? fx.teamB : fx.teamA;
+
+            // Capture latest custom lineup if user edited it
+            if (fx.lineups && fx.lineups[side] && Array.isArray(fx.lineups[side].starters)) {
+                savedLineup = fx.lineups[side];
+            }
+
+            // Scan goals & assists (both completed and live in-progress!)
+            const goals = (fx.clock && Array.isArray(fx.clock.goals)) ? fx.clock.goals : [];
+            const clubGoalEvents = [];
+            goals.forEach((g) => {
+                if (g.team === side) {
+                    if (g.scorer) addPlayerStat(g.scorer, 'g');
+                    if (g.assist) addPlayerStat(g.assist, 'a');
+                    clubGoalEvents.push({ min: g.minute || 0, scorer: g.scorer || '', assist: g.assist || '' });
+                }
+            });
+
+            const completed = !!fx.completed;
+            let myScore = null;
+            let oppScore = null;
+            let result = 'UPCOMING';
+            if (completed) {
+                const sA = fx.scoreA != null ? fx.scoreA : (fx.clock ? fx.clock.scoreA : 0);
+                const sB = fx.scoreB != null ? fx.scoreB : (fx.clock ? fx.clock.scoreB : 0);
+                myScore = isHome ? sA : sB;
+                oppScore = isHome ? sB : sA;
+                const myRed = isHome ? (fx.clock?.redA || 0) : (fx.clock?.redB || 0);
+
+                record.played++;
+                record.gf += myScore;
+                record.ga += oppScore;
+                record.redCards += myRed;
+                if (oppScore === 0) record.cs++;
+                if (myScore > oppScore) { record.won++; record.pts += 3; result = 'W'; }
+                else if (myScore < oppScore) { record.lost++; result = 'L'; }
+                else { record.drawn++; record.pts += 1; result = 'D'; }
+                record.form.push(result);
+            }
+
+            matches.push({
+                id: fx.id || '',
+                stage: stageLabel,
+                isHome,
+                opponent,
+                myScore,
+                oppScore,
+                result,
+                completed,
+                clubGoalEvents,
+            });
+        };
+
+        if (tournament.mode === 'league' && tournament.league && Array.isArray(tournament.league.fixtures)) {
+            tournament.league.fixtures.forEach((fx) => processFixture(fx, `MD ${fx.matchday || 1}`));
+        }
+        if (Array.isArray(tournament.groups)) {
+            tournament.groups.forEach((grp) => {
+                (grp.fixtures || []).forEach((fx) => processFixture(fx, `GRP ${grp.id} • MD ${fx.matchday || 1}`));
+            });
+        }
+        if (Array.isArray(tournament.rounds)) {
+            tournament.rounds.forEach((rd) => {
+                (rd.matches || []).forEach((m) => processFixture(m, rd.name || 'KNOCKOUT'));
+            });
+        }
+
+        record.gd = record.gf - record.ga;
+        record.form = record.form.slice(-5);
+
+        const allPlayers = Array.from(playerMap.values());
+        const topScorers = allPlayers
+            .filter((p) => p.goals > 0)
+            .sort((a, b) => (b.goals - a.goals) || (b.assists - a.assists) || a.name.localeCompare(b.name));
+        const topAssists = allPlayers
+            .filter((p) => p.assists > 0)
+            .sort((a, b) => (b.assists - a.assists) || (b.goals - a.goals) || a.name.localeCompare(b.name));
+
+        return {
+            team,
+            record,
+            matches,
+            playerMap,
+            topScorers,
+            topAssists,
+            savedLineup,
+        };
+    }
+
     global.BracketEngine = {
         getBracketCapacity,
         createTournament,
@@ -784,5 +1076,7 @@
         getLibrary,
         deleteFromLibrary,
         computeTopScorers,
+        computeTournamentStats,
+        computeClubProfile,
     };
 })(window);

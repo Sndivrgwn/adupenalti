@@ -1139,11 +1139,495 @@
         return tpl.theme === 'liga1' ? 'bri' : 'ucl';
     }
 
+    /* ==========================================================================
+       REALISTIC CLUB GOAL SCORER ENGINE (STAR SQUADS + REGIONAL SEEDED SQUADS)
+       Gives every club a consistent 6-player attacking squad so Top Scorer
+       leaderboards accumulate realistic Golden Boot totals!
+       ========================================================================== */
+    const CLUB_STARS = {
+        // BRI Super League
+        'persib bandung': ['David da Silva', 'Ciro Alves', 'Tyronne del Pino', 'Dimas Drajad', 'Beckham Putra', 'Marc Klok'],
+        'persija jakarta': ['Gustavo Almeida', 'Ryo Matsumura', 'Witan Sulaeman', 'Maciej Gajos', 'Riko Simanjuntak', 'Marko Simic'],
+        'dewa united': ['Alex Martins', 'Egy Maulana', 'Taisei Marukawa', 'Ricky Kambuaya', 'Alexis Messidoro', 'Septian Bagaskara'],
+        'persebaya': ['Flavio Silva', 'Bruno Moreira', 'Francisco Rivera', 'Malik Risaldi', 'Mohammed Rashid', 'Kasim Botan'],
+        'borneo fc': ['Leo Gaucho', 'Stefano Lilipaly', 'Mariano Peralta', 'Terens Puhiri', 'Kei Hirose', 'Berguinho'],
+        'psm makassar': ['Nermin Haljeta', 'Victor Dethan', 'Latyr Fall', 'Tito Okello', 'Ricky Pratama', 'Yuran Fernandes'],
+        'bali united': ['Everton Nascimento', 'Privat Mbarga', 'Irfan Jaya', 'Mitsuru Maruoka', 'Rahmat Arjuna', 'M. Rahmat'],
+        'arema fc': ['Dalberto', 'Charles Lokolingoy', 'Wiliam Marcilio', 'Dedik Setiawan', 'Arkhan Fikri', 'Salim Tuharea'],
+        'madura united': ['Lulinha', 'Maxuel Cassio', 'Iran Junior', 'Riski Afrisal', 'Jordy Wehrmann', 'Andi Irfan'],
+        'persik kediri': ['Ramiro Fergonzi', 'Zé Valente', 'Ezra Walian', 'Majed Osman', 'Hugo Samir', 'Mohammad Khanafi'],
+        'persita': ['Marios Ogkmpoe', 'Esal Sahrul', 'Ikhwan Tanamal', 'Bae Sin-yeong', 'Ahmad Nur Hardianto', 'Yardan Yafi'],
+        'psim yogyakarta': ['Rafael Rodrigues', 'Roken Tampubolon', 'Savio Sheva', 'Yudha Alkanza', 'Arlyansyah', 'Omid Popalzay'],
+        'bhayangkara fc': ['Ilija Spasojevic', 'Dendy Sulistyawan', 'Matias Mier', 'Frengky Missa', 'Sani Rizki', 'Wahyu Subo'],
+        'pss sleman': ['Gustavo Tocantins', 'Hokky Caraka', 'Nicolao Cardoso', 'Betinho', 'Danilo Alves', 'Moon Chang-jin'],
+        // Top Asia (Saudi / Japan / Korea / ASEAN)
+        'al-hilal': ['A. Mitrovic', 'S. Al-Dawsari', 'Malcom', 'Marcos Leonardo', 'S. Milinkovic-Savic', 'Ruben Neves'],
+        'al-nassr': ['C. Ronaldo', 'S. Mane', 'Talisca', 'Otavio', 'A. Ghareeb', 'Angelo'],
+        'al-ittihad': ['K. Benzema', 'M. Diaby', 'S. Bergwijn', 'H. Aouar', 'N. Kante', 'S. Al-Shehri'],
+        'al-ahli saudi': ['I. Toney', 'R. Mahrez', 'R. Firmino', 'F. Al-Buraikan', 'G. Veiga', 'F. Kessie'],
+        'vissel kobe': ['Y. Osako', 'Y. Muto', 'T. Miyashiro', 'D. Sasaki', 'J. Patric', 'R. Hatsuse'],
+        'sanfrecce hiroshima': ['T. Kato', 'M. Mitsuta', 'G. Paciencia', 'S. Higashi', 'M. Ohashi', 'T. Arslan'],
+        'yokohama f marinos': ['Anderson Lopes', 'Yan Matheus', 'Elber', 'A. Uenaka', 'K. Inoue', 'T. Nishimura'],
+        'urawa red diamonds': ['Thiago Santana', 'R. Watanabe', 'T. Sekine', 'S. Nakajima', 'Y. Matsuo', 'N. Maeda'],
+        'ulsan hd': ['Joo Min-kyu', 'Um Won-sang', 'Lee Dong-gyeong', 'Yago Cariello', 'G. Ludwigson', 'Kim Min-woo'],
+        'jeonbuk hyundai': ['Tiago Orobo', 'Song Min-kyu', 'Lee Seung-woo', 'Moon Seon-min', 'Hernandes', 'Kwon Chang-hoon'],
+        'johor darul tazim': ['Bergson', 'Arif Aiman', 'Heberty', 'F. Forestieri', 'Juan Muniz', 'Romel Morales'],
+        'buriram united': ['G. Bissoli', 'Supachai Chaided', 'Suphanat Mueanta', 'Lucas Crispim', 'Theerathon', 'Dion Cools'],
+        'lion city sailors': ['Lennart Thy', 'M. Lestienne', 'Shawal Anuar', 'B. Ramselaar', 'Song Ui-young', 'Hami Syahin'],
+        'al ain fc': ['S. Rahimi', 'K. Laba', 'Kaku', 'M. Palacios', 'E. Erik', 'B. Al-Baloushi'],
+        'al sadd sc': ['Akram Afif', 'Rafa Mujica', 'Cristo Gonzalez', 'Claudinho', 'Yusuf Abdurisag', 'Hassan Al-Haydos'],
+        // Top Europe
+        'liverpool': ['M. Salah', 'C. Gakpo', 'Luis Diaz', 'D. Nunez', 'Diogo Jota', 'D. Szoboszlai'],
+        'arsenal': ['B. Saka', 'K. Havertz', 'M. Odegaard', 'G. Martinelli', 'L. Trossard', 'D. Rice'],
+        'man city': ['E. Haaland', 'P. Foden', 'K. De Bruyne', 'J. Doku', 'B. Silva', 'Savinho'],
+        'chelsea': ['C. Palmer', 'N. Jackson', 'N. Madueke', 'P. Neto', 'C. Nkunku', 'E. Fernandez'],
+        'man united': ['B. Fernandes', 'R. Hojlund', 'A. Garnacho', 'M. Rashford', 'A. Diallo', 'J. Zirkzee'],
+        'tottenham': ['Son Heung-min', 'D. Solanke', 'B. Johnson', 'J. Maddison', 'D. Kulusevski', 'Richarlison'],
+        'real madrid': ['K. Mbappe', 'Vinicius Jr', 'J. Bellingham', 'Rodrygo', 'F. Valverde', 'Brahim Diaz'],
+        'barcelona': ['R. Lewandowski', 'Lamine Yamal', 'Raphinha', 'Dani Olmo', 'Pedri', 'Ferran Torres'],
+        'atletico madrid': ['J. Alvarez', 'A. Griezmann', 'A. Sorloth', 'A. Correa', 'R. De Paul', 'S. Lino'],
+        'inter milan': ['Lautaro Martinez', 'M. Thuram', 'N. Barella', 'H. Calhanoglu', 'F. Dimarco', 'M. Taremi'],
+        'ac milan': ['Rafael Leao', 'C. Pulisic', 'A. Morata', 'T. Reijnders', 'T. Abraham', 'S. Chukwueze'],
+        'juventus': ['D. Vlahovic', 'K. Yildiz', 'F. Conceicao', 'T. Koopmeiners', 'N. Gonzalez', 'T. Weah'],
+        'napoli': ['R. Lukaku', 'K. Kvaratskhelia', 'M. Politano', 'S. McTominay', 'David Neres', 'G. Raspadori'],
+        'bayern munich': ['H. Kane', 'J. Musiala', 'M. Olise', 'L. Sane', 'S. Gnabry', 'K. Coman'],
+        'leverkusen': ['V. Boniface', 'F. Wirtz', 'P. Schick', 'J. Frimpong', 'A. Grimaldo', 'G. Xhaka'],
+        'dortmund': ['S. Guirassy', 'K. Adeyemi', 'J. Brandt', 'M. Beier', 'D. Malen', 'J. Gittens'],
+        'paris sg': ['O. Dembele', 'B. Barcola', 'G. Ramos', 'Lee Kang-in', 'Vitinha', 'D. Doue'],
+        'psv eindhoven': ['L. de Jong', 'M. Tillman', 'J. Bakayoko', 'N. Lang', 'R. Pepi', 'I. Saibari'],
+        'ajax': ['B. Brobbey', 'W. Weghorst', 'K. Taylor', 'M. Godts', 'B. Traore', 'S. Berghuis'],
+        'feyenoord': ['S. Gimenez', 'I. Paixao', 'Q. Timber', 'A. Ueda', 'A. Milambo', 'C. Stengs'],
+    };
+
+    const REGIONAL_NAME_POOLS = {
+        IDN: {
+            first: ['Rizky', 'Bagas', 'Dimas', 'Fajar', 'Ramadhan', 'Egy', 'Pratama', 'Ilham', 'Bayu', 'Aditya', 'Yusuf', 'Hendra', 'Daffa', 'Raka', 'Farhan', 'Saddil', 'Septian', 'Arif'],
+            last: ['Pratama', 'Nugroho', 'Saputra', 'Ramadhan', 'Wibowo', 'Maulana', 'Santoso', 'Kurniawan', 'Hidayat', 'Putra', 'Fauzi', 'Setiawan', 'Hakim', 'Kusuma', 'Permana', 'Wijaya'],
+        },
+        JPN: {
+            first: ['K.', 'Y.', 'T.', 'R.', 'S.', 'H.', 'M.', 'D.', 'A.', 'N.'],
+            last: ['Tanaka', 'Sato', 'Suzuki', 'Takahashi', 'Watanabe', 'Ito', 'Nakamura', 'Kobayashi', 'Yamamoto', 'Kato', 'Yoshida', 'Sasaki', 'Yamaguchi', 'Matsumoto', 'Inoue', 'Kimura'],
+        },
+        KOR: {
+            first: ['Kim', 'Lee', 'Park', 'Choi', 'Jung', 'Kang', 'Cho', 'Yoon', 'Jang', 'Lim'],
+            last: ['Min-jae', 'Ji-sung', 'Hyun-woo', 'Seung-ho', 'Dong-jun', 'Jae-sung', 'Tae-hwan', 'Young-wook', 'Jin-su', 'Sung-yueng', 'Woo-yeong', 'Kyu-sung'],
+        },
+        ARA: {
+            first: ['A.', 'M.', 'S.', 'K.', 'F.', 'Y.', 'O.', 'H.', 'T.', 'N.'],
+            last: ['Al-Dawsari', 'Al-Qahtani', 'Al-Harbi', 'Al-Ghamdi', 'Al-Shahrani', 'Al-Otaibi', 'Al-Zahrani', 'Al-Malki', 'Al-Shehri', 'Al-Faraj', 'Al-Khaibari', 'Al-Muwallad', 'Al-Buraikan', 'Al-Amri'],
+        },
+        ASEAN: {
+            first: ['N.', 'S.', 'P.', 'A.', 'T.', 'H.', 'M.', 'K.', 'D.', 'R.'],
+            last: ['Nguyen', 'Tran', 'Le', 'Pham', 'Supachai', 'Chanathip', 'Sarach', 'Safawi', 'Faisal', 'Syafiq', 'Akhyar', 'Phuong', 'Quang Hai', 'Tien Linh', 'Hoang Duc', 'Teerasil'],
+        },
+        EUR: {
+            first: ['L.', 'M.', 'A.', 'D.', 'J.', 'S.', 'R.', 'F.', 'C.', 'N.', 'P.', 'T.'],
+            last: ['Silva', 'Martinez', 'Fernandez', 'Muller', 'Rossi', 'Moreau', 'Vargas', 'Kovacs', 'Novak', 'Jansen', 'Lindholm', 'Costa', 'Bianchi', 'Weber', 'Dupont', 'Alvarez', 'Sorensen', 'Petrov'],
+        },
+    };
+
+    const generatedSquadCache = new Map();
+
+    function hashString(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+            h ^= str.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+    }
+
+    function detectRegionKey(team) {
+        const meta = `${team.country || ''} ${team.league || ''} ${team.name || ''}`.toLowerCase();
+        if (meta.includes('indonesia') || meta.includes('bri') || meta.includes('pegadaian') || meta.includes('liga 1') || meta.includes('persi') || meta.includes('psis') || meta.includes('psim')) return 'IDN';
+        if (meta.includes('jepang') || meta.includes('j1')) return 'JPN';
+        if (meta.includes('korea') || meta.includes('k league')) return 'KOR';
+        if (meta.includes('saudi') || meta.includes('uea') || meta.includes('uae') || meta.includes('qatar') || meta.includes('irak') || meta.includes('iraq') || meta.includes('yordania') || meta.includes('jordan') || meta.includes('iran') || meta.includes('al-')) return 'ARA';
+        if (meta.includes('malaysia') || meta.includes('thailand') || meta.includes('thai') || meta.includes('vietnam') || meta.includes('singapura') || meta.includes('filipina') || meta.includes('asean')) return 'ASEAN';
+        return 'EUR';
+    }
+
+    function getSquadForTeam(team) {
+        if (!team || !team.name) return [{ name: 'Striker #9', no: 9, nat: '', pos: 'FW' }];
+        const key = team.name.toLowerCase().trim();
+        // Priority 1: Real synced Wikipedia Current Squads (js/squads-data.js)
+        const wikiSquad = global.WIKI_SQUADS && global.WIKI_SQUADS[key];
+        if (Array.isArray(wikiSquad) && wikiSquad.length) return wikiSquad;
+        // Priority 2: Curated star squads
+        if (CLUB_STARS[key]) return CLUB_STARS[key].map((name, i) => ({ name, no: null, nat: '', pos: i < 2 ? 'FW' : 'MF' }));
+        if (generatedSquadCache.has(key)) return generatedSquadCache.get(key);
+
+        const reg = detectRegionKey(team);
+        const pool = REGIONAL_NAME_POOLS[reg] || REGIONAL_NAME_POOLS.EUR;
+        let seed = hashString(key);
+        const squad = [];
+        const used = new Set();
+        let attempts = 0;
+        while (squad.length < 6 && attempts++ < 30) {
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+            const fn = pool.first[seed % pool.first.length];
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+            const ln = pool.last[seed % pool.last.length];
+            if (fn.toLowerCase() === ln.toLowerCase()) continue;
+            const full = `${fn} ${ln}`;
+            if (!used.has(full)) {
+                used.add(full);
+                squad.push({ name: full, no: null, nat: '', pos: squad.length < 2 ? 'FW' : 'MF' });
+            }
+        }
+        generatedSquadCache.set(key, squad);
+        return squad;
+    }
+
+    function pickWeightedPlayer(players, weightFn) {
+        if (!players.length) return null;
+        let total = 0;
+        const weights = players.map((p, idx) => {
+            const w = Math.max(0, weightFn(p, idx));
+            total += w;
+            return w;
+        });
+        if (total <= 0) return players[Math.floor(Math.random() * players.length)];
+        let r = Math.random() * total;
+        for (let i = 0; i < players.length; i++) {
+            r -= weights[i];
+            if (r <= 0) return players[i];
+        }
+        return players[0];
+    }
+
+    /**
+     * Computes a realistic "Starting XI / Key Player" prominence score for a player
+     * using shirt number (#7/#9/#10/#11 & #1-#23 core vs #40+ youth reserves),
+     * captaincy, and curated star match.
+     */
+    function computeStarterTier(player, clubKey) {
+        let score = 1.0;
+        const no = Number(player.no);
+        const lowName = (player.name || '').toLowerCase();
+
+        // 1. Classic Starting XI shirt number signal
+        if (Number.isFinite(no) && no > 0) {
+            if ([9, 10, 7, 11].includes(no)) score *= 2.8;
+            else if (no <= 23) score *= 1.6;
+            else if (no <= 39) score *= 0.5;
+            else score *= 0.14; // #40-#99 youth/academy/deep reserves
+        } else {
+            score *= 0.45;
+        }
+
+        // 2. Captain plays almost every match
+        if (player.cap) score *= 1.35;
+
+        // 3. Curated club star match (by full name or last name)
+        const stars = CLUB_STARS[clubKey];
+        if (stars && stars.length) {
+            const starIdx = stars.findIndex((st) => {
+                const stl = st.toLowerCase();
+                const lastWord = stl.split(/\s+/).pop();
+                return lowName === stl || lowName.includes(stl) || (lastWord && lastWord.length >= 4 && lowName.includes(lastWord));
+            });
+            if (starIdx === 0) score *= 3.2;
+            else if (starIdx === 1) score *= 2.6;
+            else if (starIdx >= 2) score *= 1.9;
+        }
+
+        return score;
+    }
+
+    /**
+     * Selects the club's Starting XI (10 outfield starters) + 5 impact subs
+     * so starters account for ~85% of goals/assists and deep reserves rarely score.
+     */
+    function getWeightedMatchdayPool(team) {
+        const squad = getSquadForTeam(team);
+        const clubKey = (team && team.name ? team.name : '').toLowerCase().trim();
+        const outfield = squad.filter((p) => p.pos !== 'GK');
+        const base = outfield.length ? outfield : squad;
+
+        // Rank within each position to pick realistic Starting XI (3 FW, 3-4 MF, 4 DF)
+        const scored = base.map((p) => ({
+            player: p,
+            starterScore: computeStarterTier(p, clubKey),
+        }));
+
+        const byPos = { FW: [], MF: [], DF: [], OTHER: [] };
+        scored.forEach((item) => {
+            const k = byPos[item.player.pos] ? item.player.pos : 'OTHER';
+            byPos[k].push(item);
+        });
+        Object.values(byPos).forEach((arr) => arr.sort((a, b) => b.starterScore - a.starterScore));
+
+        // Assign role tier: 'XI' (Starting XI), 'SUB' (Bench impact sub), 'RES' (Reserve/Academy)
+        const tagged = [];
+        const quotas = { FW: [3, 2], MF: [3, 2], DF: [4, 1], OTHER: [2, 1] }; // [starters, subs]
+        Object.entries(byPos).forEach(([pos, arr]) => {
+            const [xiCount, subCount] = quotas[pos] || [2, 1];
+            arr.forEach((item, i) => {
+                const roleMult = i < xiCount ? 1.0 : (i < xiCount + subCount ? 0.24 : 0.04);
+                tagged.push({
+                    ...item.player,
+                    starterScore: item.starterScore,
+                    roleMult,
+                    isStarter: i < xiCount,
+                });
+            });
+        });
+
+        return tagged;
+    }
+
+    /* ==========================================================================
+       TACTICAL FORMATIONS & MATCH LINEUP BUILDER (11 STARTERS + BENCH)
+       ========================================================================== */
+    const FORMATIONS = {
+        '4-3-3':   { counts: { GK: 1, DF: 4, MF: 3, FW: 3 }, rows: [['FW', 3], ['MF', 3], ['DF', 4], ['GK', 1]] },
+        '4-2-3-1': { counts: { GK: 1, DF: 4, MF: 5, FW: 1 }, rows: [['FW', 1], ['MF', 3], ['MF', 2], ['DF', 4], ['GK', 1]] },
+        '4-4-2':   { counts: { GK: 1, DF: 4, MF: 4, FW: 2 }, rows: [['FW', 2], ['MF', 4], ['DF', 4], ['GK', 1]] },
+        '3-5-2':   { counts: { GK: 1, DF: 3, MF: 5, FW: 2 }, rows: [['FW', 2], ['MF', 5], ['DF', 3], ['GK', 1]] },
+        '3-4-3':   { counts: { GK: 1, DF: 3, MF: 4, FW: 3 }, rows: [['FW', 3], ['MF', 4], ['DF', 3], ['GK', 1]] },
+        '4-1-4-1': { counts: { GK: 1, DF: 4, MF: 5, FW: 1 }, rows: [['FW', 1], ['MF', 4], ['MF', 1], ['DF', 4], ['GK', 1]] },
+        '5-3-2':   { counts: { GK: 1, DF: 5, MF: 3, FW: 2 }, rows: [['FW', 2], ['MF', 3], ['DF', 5], ['GK', 1]] },
+    };
+
+    /**
+     * Builds a default 11-player Starting XI + Bench array for a team & formation,
+     * picking the highest-ranked players for each position (GK, DF, MF, FW).
+     */
+    function buildDefaultLineup(team, formationName = '4-3-3') {
+        const fmt = FORMATIONS[formationName] || FORMATIONS['4-3-3'];
+        const squad = getSquadForTeam(team).map((p) => ({ ...p }));
+        const clubKey = (team && team.name ? team.name : '').toLowerCase().trim();
+
+        // Rank players by starter prominence
+        const ranked = squad.map((p) => ({
+            ...p,
+            _score: computeStarterTier(p, clubKey),
+        })).sort((a, b) => b._score - a._score);
+
+        const used = new Set();
+        const pickForPos = (pos, count) => {
+            const picked = [];
+            for (const p of ranked) {
+                if (picked.length >= count) break;
+                if (!used.has(p.name) && p.pos === pos) {
+                    used.add(p.name);
+                    picked.push(p);
+                }
+            }
+            // Fallback: fill from remaining unused players if squad lacks enough of this exact pos
+            for (const p of ranked) {
+                if (picked.length >= count) break;
+                if (!used.has(p.name) && (pos === 'GK' || p.pos !== 'GK')) {
+                    used.add(p.name);
+                    picked.push(p);
+                }
+            }
+            // If squad has fewer than 11 total players, create clean placeholder slots
+            while (picked.length < count) {
+                const num = used.size + 1;
+                const ph = { name: `${pos} #${num}`, no: num, nat: '', pos };
+                used.add(ph.name);
+                picked.push(ph);
+            }
+            return picked;
+        };
+
+        // Order starters top-to-bottom matching fmt.rows (FW -> MF -> DF -> GK)
+        const starters = [];
+        fmt.rows.forEach(([pos, cnt]) => {
+            const list = pickForPos(pos, cnt);
+            list.forEach((p) => starters.push({
+                name: p.name,
+                no: p.no ?? null,
+                nat: p.nat || '',
+                pos: p.pos || pos,
+                slotPos: pos,
+                cap: Boolean(p.cap),
+                loan: Boolean(p.loan),
+            }));
+        });
+
+        const bench = ranked
+            .filter((p) => !used.has(p.name))
+            .map((p) => ({
+                name: p.name,
+                no: p.no ?? null,
+                nat: p.nat || '',
+                pos: p.pos || '',
+                cap: Boolean(p.cap),
+                loan: Boolean(p.loan),
+            }));
+
+        return { formation: FORMATIONS[formationName] ? formationName : '4-3-3', starters, bench };
+    }
+
+    /**
+     * Picks a realistic goal scorer weighted by custom/auto Starting XI + Position + Star/Shirt tier.
+     */
+    function pickRandomScorer(team, customLineup = null) {
+        const clubKey = (team && team.name ? team.name : '').toLowerCase().trim();
+        let pool;
+        if (customLineup && Array.isArray(customLineup.starters) && customLineup.starters.length) {
+            const starters = customLineup.starters
+                .filter((p) => (p.slotPos || p.pos) !== 'GK')
+                .map((p) => ({ ...p, pos: p.slotPos || p.pos, starterScore: computeStarterTier(p, clubKey), roleMult: 1.0 }));
+            const subs = (customLineup.bench || [])
+                .filter((p) => p.pos !== 'GK')
+                .slice(0, 5)
+                .map((p) => ({ ...p, starterScore: computeStarterTier(p, clubKey), roleMult: 0.22 }));
+            pool = [...starters, ...subs];
+        } else {
+            pool = getWeightedMatchdayPool(team);
+        }
+        const chosen = pickWeightedPlayer(pool, (p) => {
+            const posWeight = p.pos === 'FW' ? 5.2 : (p.pos === 'MF' ? 2.1 : (p.pos === 'DF' ? 0.35 : 1.4));
+            return posWeight * p.starterScore * p.roleMult;
+        });
+        return chosen ? chosen.name : 'Striker #9';
+    }
+
+    /**
+     * Picks a realistic assist provider from the Starting XI / subs (different from scorer).
+     */
+    function pickRandomAssist(team, scorerName, customLineup = null) {
+        if (Math.random() > 0.78) return '';
+        const clubKey = (team && team.name ? team.name : '').toLowerCase().trim();
+        let pool;
+        if (customLineup && Array.isArray(customLineup.starters) && customLineup.starters.length) {
+            const starters = customLineup.starters
+                .filter((p) => (p.slotPos || p.pos) !== 'GK' && p.name !== scorerName)
+                .map((p) => ({ ...p, pos: p.slotPos || p.pos, starterScore: computeStarterTier(p, clubKey), roleMult: 1.0 }));
+            const subs = (customLineup.bench || [])
+                .filter((p) => p.pos !== 'GK' && p.name !== scorerName)
+                .slice(0, 5)
+                .map((p) => ({ ...p, starterScore: computeStarterTier(p, clubKey), roleMult: 0.22 }));
+            pool = [...starters, ...subs];
+        } else {
+            pool = getWeightedMatchdayPool(team).filter((p) => p.name !== scorerName);
+        }
+        if (!pool.length) return '';
+        const chosen = pickWeightedPlayer(pool, (p) => {
+            const posWeight = p.pos === 'MF' ? 4.0 : (p.pos === 'FW' ? 2.8 : (p.pos === 'DF' ? 1.1 : 1.4));
+            return posWeight * p.starterScore * p.roleMult;
+        });
+        return chosen ? chosen.name : '';
+    }
+
+    const NAT_TO_ISO2 = {
+        AFG: 'af', ALB: 'al', ALG: 'dz', ANG: 'ao', ARG: 'ar', ARM: 'am', AUS: 'au', AUT: 'at', AZE: 'az',
+        BAH: 'bh', BDI: 'bi', BEL: 'be', BEN: 'bj', BFA: 'bf', BHR: 'bh', BIH: 'ba', BLR: 'by', BOL: 'bo', BON: 'bq', BOT: 'bw', BRA: 'br', BUL: 'bg',
+        CAM: 'kh', CAN: 'ca', CGO: 'cg', CHA: 'td', CHE: 'ch', CHI: 'cl', CHN: 'cn', CIV: 'ci', CMR: 'cm', COD: 'cd', COL: 'co', COM: 'km', CPV: 'cv', CRC: 'cr', CRO: 'hr', CTA: 'cf', CUR: 'cw', CUW: 'cw', CYP: 'cy', CZE: 'cz',
+        DEN: 'dk', DOM: 'do', DRC: 'cd',
+        ECU: 'ec', EGY: 'eg', ENG: 'gb-eng', EQG: 'gq', ERI: 'er', ESP: 'es', EST: 'ee',
+        FIN: 'fi', FRA: 'fr', FRO: 'fo',
+        GAB: 'ga', GAM: 'gm', GBS: 'gw', GDL: 'gp', GEO: 'ge', GER: 'de', GHA: 'gh', GIN: 'gn', GLP: 'gp', GNB: 'gw', GRE: 'gr', GUI: 'gn',
+        HAI: 'ht', HKG: 'hk', HON: 'hn', HUN: 'hu',
+        IDN: 'id', INA: 'id', IND: 'in', IRA: 'ir', IRI: 'ir', IRL: 'ie', IRN: 'ir', IRQ: 'iq', ISL: 'is', ISR: 'il', ITA: 'it',
+        JAM: 'jm', JAP: 'jp', JOR: 'jo', JPN: 'jp',
+        KEN: 'ke', KGZ: 'kg', KOR: 'kr', KOS: 'xk', KSA: 'sa', KUW: 'kw', KVX: 'xk',
+        LAO: 'la', LBN: 'lb', LBR: 'lr', LIT: 'lt', LTU: 'lt', LUX: 'lu', LVA: 'lv',
+        MAD: 'mg', MAL: 'ml', MAR: 'ma', MAS: 'my', MDA: 'md', MEX: 'mx', MKD: 'mk', MLI: 'ml', MLT: 'mt', MNE: 'me', MNG: 'mn', MOR: 'ma', MOZ: 'mz', MTN: 'mr', MTQ: 'mq', MYA: 'mm',
+        NAM: 'na', NCL: 'nc', NED: 'nl', NET: 'nl', NEW: 'nz', NGA: 'ng', NGR: 'ng', NIG: 'ne', NIR: 'gb-nir', NOR: 'no', NZL: 'nz',
+        OMA: 'om',
+        PAL: 'ps', PAN: 'pa', PAR: 'py', PER: 'pe', PHI: 'ph', PLE: 'ps', POL: 'pl', POR: 'pt', PRK: 'kp',
+        QAT: 'qa',
+        RO: 'ro', ROK: 'kr', ROM: 'ro', ROU: 'ro', RSA: 'za', RUS: 'ru',
+        SAU: 'sa', SCO: 'gb-sct', SEN: 'sn', SER: 'rs', SGP: 'sg', SIN: 'sg', SLE: 'sl', SLO: 'si', SOM: 'so', SOU: 'kr', SPA: 'es', SRB: 'rs', SUD: 'sd', SUI: 'ch', SUR: 'sr', SVK: 'sk', SVN: 'si', SWE: 'se', SWI: 'ch', SYR: 'sy',
+        TAN: 'tz', TGO: 'tg', THA: 'th', THE: 'gm', TJK: 'tj', TKM: 'tm', TLS: 'tl', TOG: 'tg', TPE: 'tw', TUN: 'tn', TUR: 'tr',
+        UAE: 'ae', UGA: 'ug', UKR: 'ua', URU: 'uy', USA: 'us', UZB: 'uz',
+        VEN: 've', VIE: 'vn',
+        WAL: 'gb-wls',
+        YEM: 'ye',
+        ZAM: 'zm', ZIM: 'zw',
+    };
+
+    const IDN_CLUB_SET = new Set(
+        ['bri_super_league', 'pegadaian_championship'].flatMap((id) => {
+            const p = LEAGUE_CATALOG.find((x) => x.id === id);
+            return p ? p.teams.map((t) => t.name.toLowerCase()) : [];
+        })
+    );
+
+    const COUNTRY_NAME_TO_ISO2 = {
+        'Indonesia': 'id', 'Malaysia': 'my', 'Thailand': 'th', 'Vietnam': 'vn', 'Jepang': 'jp',
+        'Korea Selatan': 'kr', 'Arab Saudi': 'sa', 'Inggris': 'gb-eng', 'Spanyol': 'es',
+        'Italia': 'it', 'Jerman': 'de', 'Prancis': 'fr', 'Belanda': 'nl', 'UEA': 'ae',
+        'Qatar': 'qa', 'Iran': 'ir', 'Uzbekistan': 'uz', 'Irak': 'iq', 'Yordania': 'jo',
+        'China PR': 'cn', 'Australia': 'au', 'Singapura': 'sg', 'Hong Kong': 'hk',
+        'Filipina': 'ph', 'Portugal': 'pt', 'Belgia': 'be', 'Turki': 'tr', 'Skotlandia': 'gb-sct',
+        'Austria': 'at', 'Swiss': 'ch', 'Yunani': 'gr', 'Ceko': 'cz', 'Denmark': 'dk',
+        'Norwegia': 'no', 'Ukraina': 'ua', 'Kroasia': 'hr', 'Serbia': 'rs', 'Polandia': 'pl',
+        'Swedia': 'se', 'Hungaria': 'hu',
+    };
+
+    let _playerNatIndex = null;
+    function buildPlayerNatIndex() {
+        if (_playerNatIndex) return _playerNatIndex;
+        _playerNatIndex = { byClubPlayer: new Map(), byPlayer: new Map() };
+        const wiki = (typeof window !== 'undefined' && window.WIKI_SQUADS) ? window.WIKI_SQUADS : null;
+        if (!wiki) return _playerNatIndex;
+        Object.entries(wiki).forEach(([clubKey, list]) => {
+            const ck = clubKey.toLowerCase().trim();
+            (list || []).forEach((p) => {
+                if (!p || !p.name || !p.nat) return;
+                const pk = p.name.toLowerCase().trim();
+                _playerNatIndex.byClubPlayer.set(`${ck}::${pk}`, p.nat);
+                if (!_playerNatIndex.byPlayer.has(pk)) _playerNatIndex.byPlayer.set(pk, { nat: p.nat, clubKey: ck });
+            });
+        });
+        return _playerNatIndex;
+    }
+
+    function getFlagUrl(natCode, teamName = '') {
+        if (!natCode) return '';
+        const code = String(natCode).toUpperCase().trim();
+        const ck = (teamName || '').toLowerCase().trim();
+        let iso2 = NAT_TO_ISO2[code] || (code.length === 2 ? code.toLowerCase() : '');
+        // Fix id.wikipedia.org 'IND' (Indonesia) on Indonesian clubs
+        if (code === 'IND' && ck && IDN_CLUB_SET.has(ck)) iso2 = 'id';
+        if (code === 'IRA' && ck && (ck.includes('shorta') || ck.includes('quwa') || ck.includes('zawraa'))) iso2 = 'iq';
+        if (!iso2) return '';
+        return `https://flagcdn.com/w40/${iso2}.png`;
+    }
+
+    function getPlayerFlagInfo(playerName, teamName = '') {
+        const pk = (playerName || '').toLowerCase().trim();
+        const ck = (teamName || '').toLowerCase().trim();
+        if (!pk) return { nat: '', flagUrl: '' };
+
+        const idx = buildPlayerNatIndex();
+        let nat = ck ? idx.byClubPlayer.get(`${ck}::${pk}`) : '';
+        let resolvedClub = ck;
+        if (!nat) {
+            const found = idx.byPlayer.get(pk);
+            if (found) {
+                nat = found.nat;
+                resolvedClub = found.clubKey;
+            }
+        }
+        if (nat) {
+            return { nat, flagUrl: getFlagUrl(nat, resolvedClub) };
+        }
+        // Fallback to club's league country if player is from generated fallback squad
+        if (ck) {
+            for (const pool of ALL_POOLS) {
+                if (pool.teams.some((t) => t.name.toLowerCase() === ck)) {
+                    const iso2 = COUNTRY_NAME_TO_ISO2[pool.country];
+                    if (iso2) return { nat: iso2.toUpperCase(), flagUrl: `https://flagcdn.com/w40/${iso2}.png` };
+                    break;
+                }
+            }
+        }
+        return { nat: '', flagUrl: '' };
+    }
+
     global.CompetitionsDB = {
         LEAGUE_CATALOG,
         CONTINENTAL_POOLS,
         ALL_POOLS,
         TOURNAMENT_TEMPLATES,
+        FORMATIONS,
         getAllLeagues,
         getAllPools,
         getLeagueById,
@@ -1153,5 +1637,10 @@
         getBroadcastSkinForTemplate,
         buildTeamsFromQuotas,
         searchAllCompetitionTeams,
+        buildDefaultLineup,
+        pickRandomScorer,
+        pickRandomAssist,
+        getFlagUrl,
+        getPlayerFlagInfo,
     };
 })(window);

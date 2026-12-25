@@ -7,6 +7,10 @@ desktop.ini
 *.swp
 *.swo
 
+# Env & Local Sync Cache
+.env
+scripts/wiki-sync/db.json
+
 # Logs & Temp
 *.log
 tmp/
