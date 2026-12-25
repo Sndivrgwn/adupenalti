@@ -1,0 +1,33 @@
+{
+  "name": "BRI LIGA 1 2026",
+  "theme": "liga1",
+  "mode": "league",
+  "playMode": "match",
+  "halfMinutes": 5,
+  "homeAwayLeague": true,
+  "allowExtraTime": false,
+  "regularKicks": 5,
+  "randomizeDraw": true,
+  "teams": [
+    { "name": "Persib Bandung", "abbr": "PSB", "color": "#1d4ed8", "badge": "" },
+    { "name": "Persija Jakarta", "abbr": "PSJ", "color": "#ea580c", "badge": "" },
+    { "name": "Persebaya", "abbr": "PBY", "color": "#15803d", "badge": "" },
+    { "name": "Bali United", "abbr": "BLU", "color": "#dc2626", "badge": "" },
+    { "name": "PSM Makassar", "abbr": "PSM", "color": "#b91c1c", "badge": "" },
+    { "name": "Borneo FC", "abbr": "BOR", "color": "#c2410c", "badge": "" },
+    { "name": "Arema FC", "abbr": "ARE", "color": "#2563eb", "badge": "" },
+    { "name": "Madura United", "abbr": "MAD", "color": "#e11d48", "badge": "" },
+    { "name": "Dewa United", "abbr": "DEW", "color": "#eab308", "badge": "" },
+    { "name": "PSIS Semarang", "abbr": "SIS", "color": "#0284c7", "badge": "" },
+    { "name": "Persis Solo", "abbr": "PRS", "color": "#dc2626", "badge": "" },
+    { "name": "Barito Putera", "abbr": "BRT", "color": "#facc15", "badge": "" },
+    { "name": "Persik Kediri", "abbr": "PSK", "color": "#7e22ce", "badge": "" },
+    { "name": "PSS Sleman", "abbr": "PSS", "color": "#16a34a", "badge": "" },
+    { "name": "Persita", "abbr": "PST", "color": "#6d28d9", "badge": "" },
+    { "name": "Malut United", "abbr": "MLT", "color": "#b91c1c", "badge": "" },
+    { "name": "PSBS Biak", "abbr": "BSB", "color": "#0ea5e9", "badge": "" },
+    { "name": "Semen Padang", "abbr": "SPD", "color": "#dc2626", "badge": "" },
+    { "name": "Persikabo", "abbr": "PKB", "color": "#15803d", "badge": "" },
+    { "name": "Bhayangkara FC", "abbr": "BHY", "color": "#eab308", "badge": "" }
+  ]
+}

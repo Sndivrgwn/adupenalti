@@ -1,0 +1,22 @@
+{
+  "name": "UEFA CHAMPIONS LEAGUE 2026",
+  "theme": "ucl",
+  "mode": "knockout",
+  "playMode": "match",
+  "halfMinutes": 5,
+  "twoLegKnockout": true,
+  "allowExtraTime": true,
+  "includeThirdPlace": false,
+  "regularKicks": 5,
+  "randomizeDraw": true,
+  "teams": [
+    { "name": "Real Madrid", "abbr": "RMA", "color": "#e2e8f0", "badge": "" },
+    { "name": "Man City", "abbr": "MCI", "color": "#38bdf8", "badge": "" },
+    { "name": "Paris SG", "abbr": "PSG", "color": "#1e40af", "badge": "" },
+    { "name": "Arsenal", "abbr": "ARS", "color": "#dc2626", "badge": "" },
+    { "name": "Bayern Munich", "abbr": "BAY", "color": "#b91c1c", "badge": "" },
+    { "name": "Inter Milan", "abbr": "INT", "color": "#1d4ed8", "badge": "" },
+    { "name": "Barcelona", "abbr": "BAR", "color": "#991b1b", "badge": "" },
+    { "name": "Liverpool", "abbr": "LIV", "color": "#e11d48", "badge": "" }
+  ]
+}

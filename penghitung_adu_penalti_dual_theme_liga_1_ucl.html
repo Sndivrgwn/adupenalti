@@ -1,0 +1,3142 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PENALTIES LIVE — Stadium Broadcast Desk (UCL &amp; Liga 1)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ==========================================================================
+           DESIGN TOKENS & ANTI-SLOP FOUNDATION
+           No generic glassmorphic cards, no emojis, no confetti slop.
+           Pure stadium architecture, floodlight optics, and broadcast telemetry.
+           ========================================================================== */
+        :root {
+            --bg-void: #05080d;
+            --bg-console: #0a0f16;
+            --bg-panel: #0e141d;
+            --bg-elevated: #141c28;
+            --border-hairline: rgba(255, 255, 255, 0.08);
+            --border-strong: rgba(255, 255, 255, 0.16);
+
+            --ink-primary: #f4f6f9;
+            --ink-secondary: #9aa7b8;
+            --ink-muted: #5c6a7d;
+
+            --pitch-dark: #07190f;
+            --pitch-mid: #0c2c1a;
+            --pitch-light: #123c24;
+
+            --signal-goal: #16c759;
+            --signal-goal-deep: #0b6e31;
+            --signal-miss: #e52525;
+            --signal-miss-deep: #7f1212;
+            --signal-warn: #f2b705;
+
+            /* UCL Theme Tokens */
+            --ucl-navy: #07112b;
+            --ucl-row: #091536;
+            --ucl-row-alt: #0f1f4a;
+            --ucl-cobalt: #1644cc;
+            --ucl-cobalt-bright: #2458f0;
+
+            /* Liga 1 Theme Tokens */
+            --l1-obsidian: #0c1220;
+            --l1-indigo: #122140;
+            --l1-gold: #f5b800;
+            --l1-crimson: #c81e32;
+
+            /* Active Team Dynamic Accent (updated via JS) */
+            --active-team-color: #1e40af;
+            --team-a-color: #1e40af;
+            --team-b-color: #dc2626;
+
+            --font-display: 'Barlow Condensed', system-ui, sans-serif;
+            --font-ui: 'Barlow', system-ui, sans-serif;
+            --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+            background-color: var(--bg-void);
+            color: var(--ink-primary);
+            font-family: var(--font-ui);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overflow-x: hidden;
+        }
+
+        button, input {
+            font-family: inherit;
+            color: inherit;
+        }
+
+        button {
+            cursor: pointer;
+            background: none;
+            border: none;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+        }
+
+        /* ==========================================================================
+           APP SHELL — FULL-BLEED BROADCAST WORKSPACE
+           ========================================================================== */
+        .app-shell {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-void);
+        }
+
+        /* Top Telemetry Bar (Thin, architectural, zero fluff) */
+        .top-bar {
+            height: 52px;
+            padding: 0 20px;
+            background: #070b11;
+            border-bottom: 1px solid var(--border-hairline);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            position: sticky;
+            top: 0;
+            z-index: 40;
+        }
+
+        .brand-cluster {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .on-air-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 4px 9px;
+            background: rgba(229, 37, 37, 0.14);
+            border: 1px solid rgba(229, 37, 37, 0.45);
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            color: #ff6b6b;
+            text-transform: uppercase;
+        }
+
+        .on-air-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #ff3b3b;
+            box-shadow: 0 0 8px #ff3b3b;
+            animation: liveBlink 1.8s ease-in-out infinite;
+        }
+
+        @keyframes liveBlink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.25; }
+        }
+
+        .brand-title {
+            font-family: var(--font-display);
+            font-size: 19px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--ink-primary);
+            white-space: nowrap;
+        }
+
+        .brand-sub {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--ink-muted);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            border-left: 1px solid var(--border-strong);
+            padding-left: 12px;
+            white-space: nowrap;
+        }
+
+        .top-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Theme Switcher (Sharp segmented hardware switch) */
+        .segmented-switch {
+            display: inline-flex;
+            background: #0d131d;
+            border: 1px solid var(--border-strong);
+            padding: 2px;
+        }
+
+        .seg-btn {
+            padding: 5px 12px;
+            font-family: var(--font-display);
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--ink-secondary);
+            transition: background-color 140ms ease, color 140ms ease;
+        }
+
+        .seg-btn:hover:not(.active) {
+            color: var(--ink-primary);
+        }
+
+        .seg-btn.active-ucl {
+            background: var(--ucl-cobalt);
+            color: #ffffff;
+        }
+
+        .seg-btn.active-liga1 {
+            background: var(--l1-gold);
+            color: #090e18;
+        }
+
+        .tool-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 32px;
+            padding: 0 12px;
+            background: #0d131d;
+            border: 1px solid var(--border-strong);
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--ink-secondary);
+            transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+        }
+
+        .tool-btn:hover {
+            border-color: rgba(255, 255, 255, 0.35);
+            color: var(--ink-primary);
+            background: #141d2b;
+        }
+
+        .tool-btn.audio-on {
+            border-color: rgba(22, 199, 89, 0.5);
+            color: #6ee79d;
+            background: rgba(22, 199, 89, 0.08);
+        }
+
+        .audio-bars {
+            display: inline-flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 11px;
+        }
+
+        .audio-bars span {
+            width: 2px;
+            background: currentColor;
+            height: 4px;
+            transition: height 150ms ease;
+        }
+
+        .tool-btn.audio-on .audio-bars span:nth-child(1) { animation: eq 0.9s ease-in-out infinite; }
+        .tool-btn.audio-on .audio-bars span:nth-child(2) { animation: eq 0.65s ease-in-out 0.15s infinite; }
+        .tool-btn.audio-on .audio-bars span:nth-child(3) { animation: eq 1.1s ease-in-out 0.3s infinite; }
+
+        @keyframes eq {
+            0%, 100% { height: 3px; }
+            50% { height: 11px; }
+        }
+
+        /* ==========================================================================
+           STADIUM LIVE STAGE (THE HEART OF THE EXPERIENCE)
+           Floodlights, night sky haze, tiered stands silhouette, LED fascia board,
+           perspective penalty box & goalpost, dynamic reaction lighting.
+           ========================================================================== */
+        .stadium-stage {
+            position: relative;
+            width: 100%;
+            min-height: 430px;
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+            background: #040a14;
+            border-bottom: 1px solid var(--border-strong);
+            isolation: isolate;
+        }
+
+        /* Night Sky & Atmospheric Stadium Haze */
+        .stadium-sky {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            background:
+                radial-gradient(ellipse 65% 42% at 50% 0%, rgba(160, 195, 255, 0.14) 0%, transparent 70%),
+                linear-gradient(180deg, #040812 0%, #081224 40%, #0a1b18 54%, #07190f 100%);
+        }
+
+        /* Dynamic Team Ambient Wash */
+        .stadium-ambient-wash {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            opacity: 0.22;
+            background: radial-gradient(ellipse 70% 55% at 50% 42%, var(--active-team-color) 0%, transparent 72%);
+            transition: background 600ms ease, opacity 400ms ease;
+            pointer-events: none;
+        }
+
+        /* Floodlight Beams from Left & Right Pylons */
+        .floodlights {
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .floodlight-beam {
+            position: absolute;
+            top: -15%;
+            width: 48%;
+            height: 95%;
+            opacity: 0.16;
+            filter: blur(26px);
+            transform-origin: top center;
+            transition: opacity 300ms ease;
+        }
+
+        .floodlight-beam.left {
+            left: -6%;
+            background: conic-gradient(from 130deg at 18% 0%, transparent 0deg, rgba(225, 240, 255, 0.85) 18deg, rgba(190, 220, 255, 0.25) 38deg, transparent 58deg);
+        }
+
+        .floodlight-beam.right {
+            right: -6%;
+            background: conic-gradient(from 172deg at 82% 0%, transparent 0deg, rgba(190, 220, 255, 0.25) 20deg, rgba(225, 240, 255, 0.85) 40deg, transparent 58deg);
+        }
+
+        .floodlight-lamp {
+            position: absolute;
+            top: 6px;
+            width: 56px;
+            height: 12px;
+            background: linear-gradient(180deg, #ffffff 0%, #cbe1ff 100%);
+            box-shadow: 0 0 28px 8px rgba(210, 232, 255, 0.5), 0 0 80px 24px rgba(150, 195, 255, 0.22);
+            opacity: 0.85;
+        }
+
+        .floodlight-lamp.left { left: 6%; transform: skewX(12deg); }
+        .floodlight-lamp.right { right: 6%; transform: skewX(-12deg); }
+
+        /* Stadium Reaction Flash (Goal / Miss / Tense) */
+        .stadium-flash {
+            position: absolute;
+            inset: 0;
+            z-index: 5;
+            pointer-events: none;
+            opacity: 0;
+        }
+
+        .stadium-flash.flash-goal {
+            background: radial-gradient(circle at 50% 48%, rgba(22, 199, 89, 0.42) 0%, rgba(22, 199, 89, 0.12) 45%, transparent 75%);
+            animation: goalFlash 950ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .stadium-flash.flash-miss {
+            background: radial-gradient(circle at 50% 48%, rgba(229, 37, 37, 0.36) 0%, rgba(229, 37, 37, 0.1) 45%, transparent 75%);
+            animation: missFlash 750ms ease-out forwards;
+        }
+
+        @keyframes goalFlash {
+            0% { opacity: 0; }
+            12% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        @keyframes missFlash {
+            0% { opacity: 0; }
+            18% { opacity: 0.95; }
+            100% { opacity: 0; }
+        }
+
+        /* Architectural Stadium Stands & LED Perimeter Fascia + Perspective Pitch SVG */
+        .stadium-architecture {
+            position: absolute;
+            inset: 0;
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        .stadium-architecture svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* LED Perimeter Advertising / Status Strip across the horizon */
+        .led-fascia {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 47.5%;
+            height: 22px;
+            z-index: 4;
+            background: #04070e;
+            border-top: 1px solid rgba(255, 255, 255, 0.14);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.9);
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+            pointer-events: none;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.65);
+        }
+
+        .led-fascia::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(rgba(0, 0, 0, 0.55) 1px, transparent 1px);
+            background-size: 3px 3px;
+            pointer-events: none;
+        }
+
+        .led-track {
+            display: flex;
+            align-items: center;
+            gap: 48px;
+            white-space: nowrap;
+            font-family: var(--font-display);
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.72);
+            animation: ledScroll 26s linear infinite;
+            padding-left: 24px;
+        }
+
+        .led-track .led-accent {
+            color: var(--l1-gold);
+        }
+
+        .led-fascia.tension-high {
+            background: #1f060a;
+            border-top-color: rgba(229, 37, 37, 0.6);
+        }
+
+        .led-fascia.tension-high .led-track {
+            color: #ff8080;
+            animation-duration: 14s;
+        }
+
+        .led-fascia.celebration {
+            background: #052212;
+            border-top-color: rgba(22, 199, 89, 0.7);
+        }
+
+        .led-fascia.celebration .led-track {
+            color: #6ee79d;
+            animation-duration: 12s;
+        }
+
+        @keyframes ledScroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        /* Subtle Film / Broadcast Grain Overlay */
+        .stadium-grain {
+            position: absolute;
+            inset: 0;
+            z-index: 6;
+            pointer-events: none;
+            opacity: 0.035;
+            background-image: repeating-linear-gradient(
+                0deg,
+                rgba(255, 255, 255, 0.6) 0px,
+                rgba(255, 255, 255, 0.6) 1px,
+                transparent 1px,
+                transparent 3px
+            );
+        }
+
+        /* Stage Content Layer */
+        .stage-overlay {
+            position: relative;
+            z-index: 10;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 28px 24px 22px;
+            max-width: 1440px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        /* Match-Point / Decisive Kick Tension Banner (Top-Right or Center-Top) */
+        .stage-top-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .stakes-banner {
+            display: none;
+            margin-left: auto;
+            align-items: center;
+            gap: 10px;
+            padding: 7px 14px;
+            background: rgba(8, 12, 20, 0.88);
+            border-left: 3px solid var(--signal-warn);
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
+            border-right: 1px solid rgba(255, 255, 255, 0.12);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+        }
+
+        .stakes-banner.visible {
+            display: inline-flex;
+        }
+
+        .stakes-banner.must-score {
+            border-left-color: var(--signal-miss);
+            background: rgba(34, 7, 10, 0.9);
+        }
+
+        .stakes-banner.score-to-win {
+            border-left-color: var(--signal-goal);
+            background: rgba(6, 28, 15, 0.9);
+        }
+
+        .stakes-kicker {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--ink-secondary);
+        }
+
+        .stakes-label {
+            font-family: var(--font-display);
+            font-size: 17px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #ffffff;
+        }
+
+        .stakes-banner.must-score .stakes-label { color: #ff6b6b; }
+        .stakes-banner.score-to-win .stakes-label { color: #5ef296; }
+
+        /* Kick Event Callout (Center Pitch Flash: GOAL / SAVED-MISSED) */
+        .pitch-callout {
+            position: absolute;
+            left: 50%;
+            top: 52%;
+            transform: translate(-50%, -50%) scale(0.92);
+            z-index: 20;
+            pointer-events: none;
+            opacity: 0;
+            text-align: center;
+            transition: opacity 220ms ease, transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .pitch-callout.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .pitch-callout-main {
+            font-family: var(--font-display);
+            font-size: clamp(44px, 7vw, 84px);
+            font-weight: 800;
+            font-style: italic;
+            letter-spacing: 0.06em;
+            line-height: 0.95;
+            text-transform: uppercase;
+            text-shadow: 0 10px 40px rgba(0, 0, 0, 0.85);
+        }
+
+        .pitch-callout.is-goal .pitch-callout-main {
+            color: #ffffff;
+            text-shadow: 0 0 32px rgba(22, 199, 89, 0.75), 0 8px 28px rgba(0, 0, 0, 0.9);
+        }
+
+        .pitch-callout.is-miss .pitch-callout-main {
+            color: #ff5c5c;
+            text-shadow: 0 0 28px rgba(229, 37, 37, 0.65), 0 8px 28px rgba(0, 0, 0, 0.9);
+        }
+
+        .pitch-callout-sub {
+            margin-top: 4px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.85);
+            background: rgba(5, 8, 13, 0.75);
+            display: inline-block;
+            padding: 3px 10px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+        }
+
+        /* ==========================================================================
+           BROADCAST SCOREBUG 1: UEFA CHAMPIONS LEAGUE (RAZOR-SHARP TOP-LEFT)
+           ========================================================================== */
+        .ucl-container {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .ucl-container.hidden {
+            display: none;
+        }
+
+        .ucl-scorebug {
+            display: inline-flex;
+            flex-direction: column;
+            background: var(--ucl-navy);
+            border: 1px solid rgba(110, 155, 255, 0.28);
+            box-shadow: 0 18px 44px rgba(0, 0, 0, 0.78);
+            max-width: 100%;
+            overflow-x: auto;
+        }
+
+        .ucl-header {
+            height: 30px;
+            padding: 0 10px;
+            background: linear-gradient(90deg, #0b2478 0%, #1746d4 52%, #0b2478 100%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ucl-header-title {
+            flex: 1;
+            text-align: center;
+            font-family: var(--font-display);
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: #ffffff;
+            padding-right: 18px;
+        }
+
+        .ucl-row {
+            display: flex;
+            align-items: stretch;
+            height: 42px;
+            background: var(--ucl-row);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .ucl-row.alt {
+            background: var(--ucl-row-alt);
+            border-bottom: none;
+        }
+
+        .ucl-row.is-kicking {
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+        }
+
+        .ucl-color-strip {
+            width: 6px;
+            flex-shrink: 0;
+        }
+
+        .ucl-abbr {
+            width: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            color: #ffffff;
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .ucl-row.is-kicking .ucl-abbr::after {
+            content: '';
+            position: absolute;
+            right: 4px;
+            width: 4px;
+            height: 4px;
+            background: #ffffff;
+        }
+
+        .ucl-slots {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            padding: 3px;
+            background: #040917;
+        }
+
+        .ucl-slot {
+            width: 34px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-family: var(--font-mono);
+            font-size: 13px;
+            font-weight: 700;
+            user-select: none;
+            transition: transform 180ms ease, background-color 180ms ease;
+        }
+
+        .ucl-slot.scored {
+            background: var(--signal-goal);
+            color: #041d0c;
+            animation: slotPop 240ms cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .ucl-slot.missed {
+            background: var(--signal-miss);
+            color: #ffffff;
+            animation: slotPop 240ms cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .ucl-slot.active {
+            background: #173c9c;
+            color: #ffffff;
+            border: 1px solid rgba(130, 175, 255, 0.85);
+            box-shadow: inset 0 0 12px rgba(90, 150, 255, 0.45);
+        }
+
+        .ucl-slot.pending {
+            background: #0d1836;
+            color: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .ucl-score-box {
+            width: 46px;
+            background: #ffffff;
+            color: #07112b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-left: 2px;
+            font-family: var(--font-display);
+            font-size: 28px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .ucl-turn-strip {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 5px 12px;
+            background: rgba(5, 9, 18, 0.86);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--ink-secondary);
+        }
+
+        .ucl-turn-strip strong {
+            color: #ffffff;
+            font-weight: 700;
+        }
+
+        /* ==========================================================================
+           BROADCAST SCOREBUG 2: LIGA 1 INDONESIA (LOWER-THIRD ARCHITECTURAL BAR)
+           ========================================================================== */
+        .liga1-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+            margin-top: auto;
+        }
+
+        .liga1-container.hidden {
+            display: none;
+        }
+
+        .l1-meta-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .l1-badges {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .l1-brand-tag {
+            background: linear-gradient(135deg, #16336d 0%, #0b1b3d 100%);
+            border-left: 4px solid var(--l1-gold);
+            padding: 5px 14px 5px 12px;
+            clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+            font-family: var(--font-display);
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #ffffff;
+        }
+
+        .l1-brand-tag span {
+            color: var(--l1-gold);
+        }
+
+        .l1-round-tag {
+            background: var(--l1-gold);
+            color: #090e18;
+            padding: 5px 14px;
+            clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+            font-family: var(--font-display);
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        .l1-round-tag.is-sd {
+            background: var(--l1-crimson);
+            color: #ffffff;
+        }
+
+        .l1-round-tag.is-ft {
+            background: var(--signal-goal);
+            color: #041b0c;
+        }
+
+        .l1-turn-tag {
+            padding: 5px 12px;
+            background: rgba(9, 14, 24, 0.88);
+            border: 1px solid rgba(245, 184, 0, 0.35);
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--ink-secondary);
+        }
+
+        .l1-turn-tag strong {
+            color: var(--l1-gold);
+        }
+
+        .l1-board {
+            background: rgba(9, 15, 28, 0.94);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-top: 3px solid var(--l1-gold);
+            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.8);
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+        }
+
+        .l1-team-col {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-width: 0;
+        }
+
+        .l1-team-head {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+        }
+
+        .l1-team-col.team-b .l1-team-head {
+            flex-direction: row-reverse;
+            text-align: right;
+        }
+
+        .l1-color-bar {
+            width: 5px;
+            height: 40px;
+            flex-shrink: 0;
+        }
+
+        .l1-abbr-box {
+            width: 52px;
+            height: 40px;
+            background: #142240;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-display);
+            font-size: 21px;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            color: #ffffff;
+            flex-shrink: 0;
+        }
+
+        .l1-team-info {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .l1-team-name {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #ffffff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 1.1;
+        }
+
+        .l1-kicking-flag {
+            margin-top: 2px;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--l1-gold);
+            opacity: 0;
+            transition: opacity 180ms ease;
+        }
+
+        .l1-kicking-flag.active {
+            opacity: 1;
+        }
+
+        .l1-mobile-score {
+            display: none;
+            font-family: var(--font-display);
+            font-size: 38px;
+            font-weight: 800;
+            color: var(--l1-gold);
+            font-variant-numeric: tabular-nums;
+            line-height: 1;
+        }
+
+        .l1-pips-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px 10px;
+            background: rgba(0, 0, 0, 0.32);
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            flex-wrap: wrap;
+        }
+
+        .l1-team-col.team-b .l1-pips-row {
+            justify-content: flex-end;
+        }
+
+        .l1-pip {
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 700;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--ink-muted);
+            user-select: none;
+        }
+
+        .l1-pip.scored {
+            background: var(--signal-goal);
+            border-color: #6ee79d;
+            color: #041d0c;
+            animation: slotPop 240ms cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .l1-pip.missed {
+            background: var(--signal-miss);
+            border-color: #ff7b7b;
+            color: #ffffff;
+            animation: slotPop 240ms cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .l1-pip.active {
+            border-color: var(--l1-gold);
+            background: rgba(245, 184, 0, 0.18);
+            color: var(--l1-gold);
+            box-shadow: 0 0 12px rgba(245, 184, 0, 0.35);
+        }
+
+        .l1-center-score {
+            background: linear-gradient(180deg, #16336d 0%, #0b1b3d 100%);
+            border-left: 1px solid rgba(245, 184, 0, 0.35);
+            border-right: 1px solid rgba(245, 184, 0, 0.35);
+            padding: 10px 26px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-width: 176px;
+        }
+
+        .l1-center-label {
+            font-family: var(--font-mono);
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: var(--l1-gold);
+            margin-bottom: 4px;
+        }
+
+        .l1-score-pair {
+            display: flex;
+            align-items: baseline;
+            gap: 16px;
+            font-family: var(--font-display);
+            font-size: 52px;
+            font-weight: 800;
+            line-height: 0.92;
+            font-variant-numeric: tabular-nums;
+            color: #ffffff;
+        }
+
+        .l1-score-sep {
+            font-size: 24px;
+            color: var(--l1-gold);
+        }
+
+        @keyframes slotPop {
+            0% { transform: scale(0.72); opacity: 0.5; }
+            65% { transform: scale(1.12); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Stadium Victory Takeover Banner (No Confetti Slop!) */
+        .victory-banner {
+            display: none;
+            position: absolute;
+            inset: 0;
+            z-index: 25;
+            background: linear-gradient(180deg, rgba(4, 8, 16, 0.72) 0%, rgba(4, 8, 16, 0.92) 100%);
+            backdrop-filter: blur(4px);
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            text-align: center;
+            animation: fadeIn 300ms ease forwards;
+        }
+
+        .victory-banner.visible {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .victory-kicker {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.28em;
+            text-transform: uppercase;
+            color: var(--l1-gold);
+            margin-bottom: 6px;
+        }
+
+        .victory-team {
+            font-family: var(--font-display);
+            font-size: clamp(38px, 6vw, 66px);
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            line-height: 0.98;
+            color: #ffffff;
+        }
+
+        .victory-reason {
+            margin-top: 8px;
+            font-size: 14px;
+            color: var(--ink-secondary);
+            max-width: 460px;
+        }
+
+        .victory-scoreline {
+            margin-top: 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 24px;
+            padding: 12px 28px;
+            background: rgba(10, 15, 22, 0.92);
+            border: 1px solid var(--border-strong);
+            border-top: 2px solid var(--l1-gold);
+        }
+
+        .victory-side {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+        }
+
+        .victory-abbr {
+            font-family: var(--font-display);
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: var(--ink-secondary);
+        }
+
+        .victory-num {
+            font-family: var(--font-display);
+            font-size: 44px;
+            font-weight: 800;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+            color: #ffffff;
+        }
+
+        .victory-dash {
+            font-family: var(--font-display);
+            font-size: 26px;
+            color: var(--ink-muted);
+        }
+
+        .victory-actions {
+            margin-top: 22px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-primary-action {
+            padding: 10px 22px;
+            background: var(--l1-gold);
+            color: #080d16;
+            font-family: var(--font-display);
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            transition: background-color 140ms ease, transform 100ms ease;
+        }
+
+        .btn-primary-action:hover { background: #ffca2c; }
+        .btn-primary-action:active { transform: translateY(1px); }
+
+        .btn-ghost-action {
+            padding: 10px 18px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-strong);
+            color: var(--ink-primary);
+            font-family: var(--font-display);
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            transition: background-color 140ms ease;
+        }
+
+        .btn-ghost-action:hover { background: rgba(255, 255, 255, 0.12); }
+
+        /* ==========================================================================
+           PITCHSIDE OPERATOR DESK (LOWER DECK)
+           Left: Tactile Match Controls | Right: Round-by-Round Shootout Ledger
+           ========================================================================== */
+        .operator-deck {
+            background: var(--bg-console);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            width: 100%;
+        }
+
+        .deck-inner {
+            max-width: 1440px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1.25fr 1fr;
+            min-height: 250px;
+        }
+
+        .control-zone {
+            padding: 20px 24px 24px;
+            border-right: 1px solid var(--border-hairline);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .zone-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .zone-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--ink-secondary);
+        }
+
+        .zone-title-bar {
+            width: 3px;
+            height: 14px;
+            background: var(--ucl-cobalt-bright);
+        }
+
+        .zone-title-bar.liga1 {
+            background: var(--l1-gold);
+        }
+
+        .up-next-readout {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--ink-secondary);
+            letter-spacing: 0.06em;
+        }
+
+        .up-next-readout strong {
+            color: var(--ink-primary);
+        }
+
+        /* Primary Tactile Broadcast Triggers */
+        .trigger-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .trigger-btn {
+            position: relative;
+            height: 82px;
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            text-align: left;
+            border: 1px solid transparent;
+            transition: transform 90ms ease, filter 140ms ease, box-shadow 140ms ease;
+        }
+
+        .trigger-btn:active:not(:disabled) {
+            transform: translateY(2px);
+        }
+
+        .trigger-btn:disabled {
+            opacity: 0.32;
+            filter: grayscale(0.6);
+        }
+
+        .trigger-goal {
+            background: linear-gradient(180deg, #16a84c 0%, #0f7d38 100%);
+            border-color: rgba(110, 231, 157, 0.45);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 0 #084a20, 0 12px 24px rgba(0, 0, 0, 0.45);
+        }
+
+        .trigger-goal:hover:not(:disabled) {
+            filter: brightness(1.08);
+        }
+
+        .trigger-goal:active:not(:disabled) {
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 0 #084a20;
+        }
+
+        .trigger-miss {
+            background: linear-gradient(180deg, #cf2323 0%, #9c1616 100%);
+            border-color: rgba(255, 128, 128, 0.4);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 6px 0 #5c0b0b, 0 12px 24px rgba(0, 0, 0, 0.45);
+        }
+
+        .trigger-miss:hover:not(:disabled) {
+            filter: brightness(1.08);
+        }
+
+        .trigger-miss:active:not(:disabled) {
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 0 #5c0b0b;
+        }
+
+        .trigger-text {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .trigger-label {
+            font-family: var(--font-display);
+            font-size: 30px;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            line-height: 1;
+            text-transform: uppercase;
+            color: #ffffff;
+        }
+
+        .trigger-sub {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.78);
+        }
+
+        .trigger-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .keycap {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 24px;
+            height: 24px;
+            padding: 0 6px;
+            background: rgba(0, 0, 0, 0.34);
+            border: 1px solid rgba(255, 255, 255, 0.26);
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        /* Secondary Controls Row */
+        .secondary-bar {
+            margin-top: auto;
+            padding-top: 14px;
+            border-top: 1px solid var(--border-hairline);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .first-kicker-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .field-label {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--ink-muted);
+        }
+
+        .action-cluster {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .desk-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 34px;
+            padding: 0 13px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-strong);
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--ink-primary);
+            transition: background-color 140ms ease, border-color 140ms ease;
+        }
+
+        .desk-btn:hover:not(:disabled) {
+            background: var(--bg-elevated);
+            border-color: rgba(255, 255, 255, 0.32);
+        }
+
+        .desk-btn:disabled {
+            opacity: 0.35;
+        }
+
+        .desk-btn.danger {
+            color: #ff8080;
+            border-color: rgba(229, 37, 37, 0.35);
+            background: rgba(229, 37, 37, 0.08);
+        }
+
+        .desk-btn.danger:hover:not(:disabled) {
+            background: rgba(229, 37, 37, 0.18);
+            border-color: rgba(229, 37, 37, 0.65);
+        }
+
+        /* ==========================================================================
+           ROUND-BY-ROUND SHOOTOUT LEDGER (RIGHT DECK)
+           Clean broadcast telemetry table instead of stacked cards.
+           ========================================================================== */
+        .ledger-zone {
+            padding: 20px 24px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: #080c12;
+        }
+
+        .ledger-table-wrap {
+            flex: 1;
+            max-height: 196px;
+            overflow-y: auto;
+            border: 1px solid var(--border-hairline);
+            background: #06090e;
+        }
+
+        .ledger-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: var(--font-mono);
+            font-size: 12px;
+        }
+
+        .ledger-table th {
+            position: sticky;
+            top: 0;
+            background: #0c121b;
+            padding: 8px 12px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--ink-muted);
+            border-bottom: 1px solid var(--border-hairline);
+            text-align: left;
+        }
+
+        .ledger-table th.col-round { width: 58px; text-align: center; }
+        .ledger-table th.col-team { width: 42%; }
+
+        .ledger-table td {
+            padding: 8px 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            vertical-align: middle;
+        }
+
+        .ledger-table tr.is-sd td {
+            background: rgba(229, 37, 37, 0.06);
+        }
+
+        .ledger-round {
+            text-align: center;
+            color: var(--ink-muted);
+            font-weight: 700;
+        }
+
+        .ledger-cell {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .ledger-mark {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .ledger-mark.goal { color: #5ef296; }
+        .ledger-mark.miss { color: #ff6b6b; }
+        .ledger-mark.pending { color: var(--ink-muted); font-weight: 500; }
+
+        .ledger-empty {
+            padding: 36px 16px;
+            text-align: center;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--ink-muted);
+            letter-spacing: 0.06em;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); }
+
+        /* ==========================================================================
+           MODALS (CLEAN ARCHITECTURAL DIALOGS)
+           ========================================================================== */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(3, 6, 10, 0.82);
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-panel {
+            width: 100%;
+            max-width: 460px;
+            background: #0c121c;
+            border: 1px solid var(--border-strong);
+            border-top: 3px solid var(--ucl-cobalt-bright);
+            box-shadow: 0 28px 64px rgba(0, 0, 0, 0.85);
+            padding: 22px;
+        }
+
+        .modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 14px;
+            margin-bottom: 18px;
+            border-bottom: 1px solid var(--border-hairline);
+        }
+
+        .modal-title {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .modal-close {
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--ink-secondary);
+            border: 1px solid var(--border-hairline);
+        }
+
+        .modal-close:hover {
+            color: #ffffff;
+            border-color: var(--border-strong);
+        }
+
+        .team-edit-block {
+            background: #070b12;
+            border: 1px solid var(--border-hairline);
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+
+        .team-edit-label {
+            display: block;
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--ink-secondary);
+            margin-bottom: 10px;
+        }
+
+        .team-edit-grid {
+            display: grid;
+            grid-template-columns: 1fr 78px 46px;
+            gap: 10px;
+            align-items: end;
+        }
+
+        .input-group label {
+            display: block;
+            font-family: var(--font-mono);
+            font-size: 9px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--ink-muted);
+            margin-bottom: 5px;
+        }
+
+        .text-input {
+            width: 100%;
+            height: 38px;
+            padding: 0 10px;
+            background: #0d1420;
+            border: 1px solid var(--border-strong);
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 600;
+            outline: none;
+        }
+
+        .text-input:focus {
+            border-color: var(--ucl-cobalt-bright);
+        }
+
+        .text-input.abbr {
+            font-family: var(--font-display);
+            font-size: 17px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            text-align: center;
+        }
+
+        .color-input {
+            width: 100%;
+            height: 38px;
+            background: #0d1420;
+            border: 1px solid var(--border-strong);
+            padding: 2px;
+            cursor: pointer;
+        }
+
+        .preset-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .preset-chip {
+            padding: 4px 9px;
+            background: #0d1420;
+            border: 1px solid var(--border-hairline);
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--ink-secondary);
+            transition: border-color 120ms ease, color 120ms ease;
+        }
+
+        .preset-chip:hover {
+            border-color: rgba(255, 255, 255, 0.35);
+            color: #ffffff;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding-top: 8px;
+        }
+
+        /* ==========================================================================
+           RESPONSIVE ADJUSTMENTS
+           ========================================================================== */
+        @media (max-width: 960px) {
+            .deck-inner {
+                grid-template-columns: 1fr;
+            }
+            .control-zone {
+                border-right: none;
+                border-bottom: 1px solid var(--border-hairline);
+            }
+            .brand-sub {
+                display: none;
+            }
+        }
+
+        @media (max-width: 720px) {
+            .top-bar {
+                padding: 0 12px;
+            }
+            .stage-overlay {
+                padding: 14px 14px 16px;
+            }
+            .stadium-stage {
+                min-height: 360px;
+            }
+            .l1-board {
+                grid-template-columns: 1fr;
+            }
+            .l1-center-score {
+                display: none;
+            }
+            .l1-mobile-score {
+                display: block;
+            }
+            .l1-team-col.team-b .l1-team-head {
+                flex-direction: row;
+                text-align: left;
+                border-top: 1px solid var(--border-hairline);
+            }
+            .l1-team-col.team-b .l1-pips-row {
+                justify-content: flex-start;
+            }
+            .trigger-btn {
+                height: 70px;
+                padding: 0 14px;
+            }
+            .trigger-label {
+                font-size: 24px;
+            }
+            .keycap {
+                display: none;
+            }
+            .control-zone, .ledger-zone {
+                padding: 16px 14px 18px;
+            }
+            .tool-btn span.btn-text {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+
+        <!-- TOP TELEMETRY BAR -->
+        <header class="top-bar">
+            <div class="brand-cluster">
+                <div class="on-air-tag">
+                    <span class="on-air-dot"></span>
+                    <span>LIVE</span>
+                </div>
+                <h1 class="brand-title">PENALTY SHOOTOUT</h1>
+                <span class="brand-sub" id="topFeedLabel">STADIUM FEED // UCL</span>
+            </div>
+
+            <div class="top-controls">
+                <div class="segmented-switch" role="group" aria-label="Broadcast Theme">
+                    <button id="btnThemeUCL" type="button" class="seg-btn active-ucl">UCL</button>
+                    <button id="btnThemeLiga1" type="button" class="seg-btn">LIGA 1</button>
+                </div>
+
+                <button id="btnAudioToggle" type="button" class="tool-btn" title="Aktifkan/Matikan Suara Stadion (M)">
+                    <span class="audio-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+                    <span class="btn-text" id="audioLabel">AUDIO OFF</span>
+                </button>
+
+                <button id="btnOpenSettings" type="button" class="tool-btn" title="Atur Tim">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+                    </svg>
+                    <span class="btn-text">ATUR TIM</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- LIVE STADIUM STAGE -->
+        <section class="stadium-stage" id="stadiumStage">
+            <div class="stadium-sky"></div>
+            <div class="stadium-ambient-wash" id="ambientWash"></div>
+
+            <div class="floodlights" aria-hidden="true">
+                <div class="floodlight-lamp left"></div>
+                <div class="floodlight-lamp right"></div>
+                <div class="floodlight-beam left"></div>
+                <div class="floodlight-beam right"></div>
+            </div>
+
+            <!-- Architectural Stadium Stands, Goalpost & Perspective Penalty Area -->
+            <div class="stadium-architecture" aria-hidden="true">
+                <svg viewBox="0 0 1440 460" preserveAspectRatio="xMidYMid slice">
+                    <defs>
+                        <linearGradient id="pitchGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#0b2817"/>
+                            <stop offset="50%" stop-color="#113b22"/>
+                            <stop offset="100%" stop-color="#082012"/>
+                        </linearGradient>
+                        <pattern id="crowdDots" width="12" height="10" patternUnits="userSpaceOnUse">
+                            <circle cx="3" cy="3" r="1.2" fill="rgba(220,235,255,0.13)"/>
+                            <circle cx="9" cy="7" r="1.1" fill="rgba(255,255,255,0.08)"/>
+                            <circle cx="6" cy="2" r="0.9" fill="rgba(245,184,0,0.08)"/>
+                        </pattern>
+                        <pattern id="netGrid" width="10" height="10" patternUnits="userSpaceOnUse">
+                            <path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="0.7"/>
+                        </pattern>
+                    </defs>
+
+                    <!-- Upper & Lower Tier Stadium Bowl Silhouette -->
+                    <path d="M0,118 Q720,86 1440,118 L1440,222 L0,222 Z" fill="#060d1c" opacity="0.9"/>
+                    <path d="M0,124 Q720,94 1440,124 L1440,220 L0,220 Z" fill="url(#crowdDots)"/>
+                    <!-- Tier Divider Fascia -->
+                    <path d="M0,168 Q720,144 1440,168" fill="none" stroke="rgba(180,210,255,0.14)" stroke-width="2"/>
+
+                    <!-- Pitch Surface -->
+                    <rect x="0" y="232" width="1440" height="228" fill="url(#pitchGrad)"/>
+
+                    <!-- Mowed Pitch Perspective Stripes -->
+                    <g opacity="0.06" fill="#ffffff">
+                        <polygon points="180,232 320,232 160,460 -40,460"/>
+                        <polygon points="460,232 600,232 540,460 360,460"/>
+                        <polygon points="720,232 860,232 900,460 720,460"/>
+                        <polygon points="980,232 1120,232 1260,460 1080,460"/>
+                        <polygon points="1240,232 1380,232 1580,460 1400,460"/>
+                    </g>
+
+                    <!-- Goalpost & Net (Centered in Perspective) -->
+                    <g id="goalStructure">
+                        <!-- Goal Net Back -->
+                        <polygon points="564,158 876,158 864,234 576,234" fill="url(#netGrid)" opacity="0.65"/>
+                        <!-- Goal Crossbar & Posts -->
+                        <path d="M558,236 L558,154 L882,154 L882,236" fill="none" stroke="rgba(244,248,255,0.88)" stroke-width="4.5" stroke-linejoin="miter"/>
+                        <!-- Inner Support Stanchions -->
+                        <line x1="558" y1="154" x2="576" y2="234" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
+                        <line x1="882" y1="154" x2="864" y2="234" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
+                    </g>
+
+                    <!-- Pitch Markings (Goal Line, 6-Yard Box, 18-Yard Box, Penalty Spot) -->
+                    <g stroke="rgba(255,255,255,0.34)" stroke-width="2" fill="none">
+                        <!-- Goal line -->
+                        <line x1="0" y1="236" x2="1440" y2="236"/>
+                        <!-- 6-yard box -->
+                        <polygon points="500,236 940,236 995,296 445,296"/>
+                        <!-- 18-yard box -->
+                        <polygon points="310,236 1130,236 1290,418 150,418"/>
+                        <!-- Penalty Arc -->
+                        <path d="M595,418 Q720,456 845,418"/>
+                    </g>
+
+                    <!-- Penalty Spot -->
+                    <ellipse cx="720" cy="356" rx="7" ry="3.2" fill="rgba(255,255,255,0.85)"/>
+                </svg>
+            </div>
+
+            <!-- LED Perimeter Board -->
+            <div class="led-fascia" id="ledFascia" aria-hidden="true">
+                <div class="led-track" id="ledTrack">
+                    <span>PENALTY SHOOTOUT LIVE</span>
+                    <span class="led-accent">//</span>
+                    <span>PSG VS ARS</span>
+                    <span class="led-accent">//</span>
+                    <span>UEFA CHAMPIONS LEAGUE NIGHT</span>
+                    <span class="led-accent">//</span>
+                    <span>PENALTY SHOOTOUT LIVE</span>
+                    <span class="led-accent">//</span>
+                    <span>PSG VS ARS</span>
+                    <span class="led-accent">//</span>
+                    <span>UEFA CHAMPIONS LEAGUE NIGHT</span>
+                </div>
+            </div>
+
+            <div class="stadium-flash" id="stadiumFlash"></div>
+            <div class="stadium-grain"></div>
+
+            <!-- Dynamic Pitch Callout (GOAL! / MISSED!) -->
+            <div class="pitch-callout" id="pitchCallout" aria-live="polite">
+                <div class="pitch-callout-main" id="calloutMain">GOAL</div>
+                <div class="pitch-callout-sub" id="calloutSub">PSG // KICK 1</div>
+            </div>
+
+            <!-- Broadcast Graphics Layer -->
+            <div class="stage-overlay">
+                <div class="stage-top-row">
+                    <!-- THEME 1: UCL SCOREBUG (Top-Left Razor Sharp) -->
+                    <div id="uclLayoutContainer" class="ucl-container">
+                        <div class="ucl-scorebug">
+                            <div class="ucl-header">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+                                    <path d="M12 4.5l1.9 4.1 4.5.5-3.3 3.1.9 4.4L12 14.3 8 16.6l.9-4.4-3.3-3.1 4.5-.5L12 4.5z"/>
+                                </svg>
+                                <span class="ucl-header-title">PENALTIES</span>
+                            </div>
+
+                            <div class="ucl-row" id="uclRowA">
+                                <div id="uclColorA" class="ucl-color-strip" style="background-color: #1e40af;"></div>
+                                <div id="uclAbbrA" class="ucl-abbr">PSG</div>
+                                <div id="uclSlotsA" class="ucl-slots"></div>
+                                <div id="uclScoreA" class="ucl-score-box">0</div>
+                            </div>
+
+                            <div class="ucl-row alt" id="uclRowB">
+                                <div id="uclColorB" class="ucl-color-strip" style="background-color: #dc2626;"></div>
+                                <div id="uclAbbrB" class="ucl-abbr">ARS</div>
+                                <div id="uclSlotsB" class="ucl-slots"></div>
+                                <div id="uclScoreB" class="ucl-score-box">0</div>
+                            </div>
+                        </div>
+
+                        <div id="uclTurnPill" class="ucl-turn-strip">
+                            <span>ON THE SPOT</span>
+                            <strong>PSG</strong>
+                            <span>KICK 1</span>
+                        </div>
+                    </div>
+
+                    <!-- Match-Point / High-Stakes Indicator -->
+                    <div id="stakesBanner" class="stakes-banner" aria-live="polite">
+                        <span class="stakes-kicker" id="stakesKicker">MATCH POINT</span>
+                        <span class="stakes-label" id="stakesLabel">SCORE TO WIN</span>
+                    </div>
+                </div>
+
+                <!-- THEME 2: LIGA 1 LOWER-THIRD BROADCAST BAR -->
+                <div id="liga1LayoutContainer" class="liga1-container hidden">
+                    <div class="l1-meta-bar">
+                        <div class="l1-badges">
+                            <div class="l1-brand-tag">LIGA <span>1</span></div>
+                            <div id="roundBadge" class="l1-round-tag">BABAK 1-5</div>
+                        </div>
+                        <div id="ligaTurnBanner" class="l1-turn-tag">
+                            GILIRAN: <strong>PARIS SG</strong> — PENENDANG 1
+                        </div>
+                    </div>
+
+                    <div class="l1-board">
+                        <!-- Team A -->
+                        <div class="l1-team-col team-a">
+                            <div class="l1-team-head">
+                                <div id="colorBarA" class="l1-color-bar" style="background-color: #1e40af;"></div>
+                                <div id="abbrBadgeA" class="l1-abbr-box">PSG</div>
+                                <div class="l1-team-info">
+                                    <h2 id="displayNameA" class="l1-team-name">Paris SG</h2>
+                                    <div id="activeIndicatorA" class="l1-kicking-flag active">MENENDANG</div>
+                                </div>
+                                <span id="scoreAMobile" class="l1-mobile-score">0</span>
+                            </div>
+                            <div id="slotsA" class="l1-pips-row"></div>
+                        </div>
+
+                        <!-- Center Score -->
+                        <div class="l1-center-score">
+                            <span class="l1-center-label">ADU PENALTI</span>
+                            <div class="l1-score-pair">
+                                <span id="scoreA">0</span>
+                                <span class="l1-score-sep">-</span>
+                                <span id="scoreB">0</span>
+                            </div>
+                        </div>
+
+                        <!-- Team B -->
+                        <div class="l1-team-col team-b">
+                            <div class="l1-team-head">
+                                <div id="colorBarB" class="l1-color-bar" style="background-color: #dc2626;"></div>
+                                <div id="abbrBadgeB" class="l1-abbr-box">ARS</div>
+                                <div class="l1-team-info">
+                                    <h2 id="displayNameB" class="l1-team-name">Arsenal</h2>
+                                    <div id="activeIndicatorB" class="l1-kicking-flag">MENENDANG</div>
+                                </div>
+                                <span id="scoreBMobile" class="l1-mobile-score">0</span>
+                            </div>
+                            <div id="slotsB" class="l1-pips-row"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stadium Full-Time Victory Takeover -->
+            <div class="victory-banner" id="victoryBanner" role="dialog" aria-modal="true" aria-labelledby="winnerTeamTitle">
+                <div class="victory-kicker">FULL TIME // PENALTY SHOOTOUT</div>
+                <h2 class="victory-team" id="winnerTeamTitle">PARIS SG WINS</h2>
+                <p class="victory-reason" id="winnerReason">Unggul secara matematis dan tidak mungkin terkejar</p>
+                <div class="victory-scoreline">
+                    <div class="victory-side">
+                        <span class="victory-abbr" id="finalAbbrA">PSG</span>
+                        <span class="victory-num" id="finalScoreA">0</span>
+                    </div>
+                    <span class="victory-dash">-</span>
+                    <div class="victory-side">
+                        <span class="victory-num" id="finalScoreB">0</span>
+                        <span class="victory-abbr" id="finalAbbrB">ARS</span>
+                    </div>
+                </div>
+                <div class="victory-actions">
+                    <button id="btnCloseWinner" type="button" class="btn-ghost-action">Lihat Papan Skor</button>
+                    <button id="btnPlayAgain" type="button" class="btn-primary-action">Main Lagi</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- PITCHSIDE OPERATOR DESK -->
+        <main class="operator-deck">
+            <div class="deck-inner">
+                <!-- Left: Tactile Controls -->
+                <div class="control-zone">
+                    <div class="zone-header">
+                        <div class="zone-title">
+                            <span class="zone-title-bar" id="controlAccentBar"></span>
+                            <span>PITCHSIDE CONTROL DESK</span>
+                        </div>
+                        <div class="up-next-readout" id="upNextReadout">
+                            BERIKUTNYA: <strong>PSG — KICK 1</strong>
+                        </div>
+                    </div>
+
+                    <div class="trigger-grid">
+                        <button id="btnGoal" type="button" class="trigger-btn trigger-goal">
+                            <div class="trigger-text">
+                                <span class="trigger-label">GOL</span>
+                                <span class="trigger-sub">CONVERTED (O)</span>
+                            </div>
+                            <div class="trigger-right">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="8"/>
+                                </svg>
+                                <span class="keycap">G</span>
+                            </div>
+                        </button>
+
+                        <button id="btnMiss" type="button" class="trigger-btn trigger-miss">
+                            <div class="trigger-text">
+                                <span class="trigger-label">GAGAL</span>
+                                <span class="trigger-sub">SAVED / MISSED (X)</span>
+                            </div>
+                            <div class="trigger-right">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="square" aria-hidden="true">
+                                    <path d="M6 6l12 12M18 6L6 18"/>
+                                </svg>
+                                <span class="keycap">X</span>
+                            </div>
+                        </button>
+                    </div>
+
+                    <div class="secondary-bar">
+                        <div class="first-kicker-group">
+                            <span class="field-label">Tendang Duluan</span>
+                            <div class="segmented-switch">
+                                <button id="btnFirstA" type="button" class="seg-btn active-ucl">PSG</button>
+                                <button id="btnFirstB" type="button" class="seg-btn">ARS</button>
+                            </div>
+                        </div>
+
+                        <div class="action-cluster">
+                            <button id="btnUndo" type="button" class="desk-btn" disabled title="Batalkan tendangan terakhir (Z)">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                                    <path d="M3 10h10a8 8 0 0 1 8 8v2M3 10l6 6M3 10l6-6"/>
+                                </svg>
+                                <span>UNDO</span>
+                            </button>
+
+                            <button id="btnReset" type="button" class="desk-btn danger" disabled title="Reset pertandingan">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                                    <path d="M4 4v5h5M20 20v-5h-5"/>
+                                    <path d="M20.49 9A9 9 0 0 0 5.64 5.64L4 9m16 6-1.64 3.36A9 9 0 0 1 3.51 15"/>
+                                </svg>
+                                <span>RESET</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Round-by-Round Shootout Ledger -->
+                <div class="ledger-zone">
+                    <div class="zone-header">
+                        <div class="zone-title">
+                            <span>SHOOTOUT LEDGER</span>
+                        </div>
+                        <span class="up-next-readout" id="historyCount">0 KICKS</span>
+                    </div>
+
+                    <div class="ledger-table-wrap">
+                        <table class="ledger-table">
+                            <thead>
+                                <tr>
+                                    <th class="col-round">RND</th>
+                                    <th class="col-team" id="ledgerHeadA">PSG</th>
+                                    <th class="col-team" id="ledgerHeadB">ARS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ledgerBody">
+                                <tr>
+                                    <td colspan="3" class="ledger-empty">
+                                        MENUNGGU TENDANGAN PERTAMA — TEKAN GOL (G) ATAU GAGAL (X)
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+    </div>
+
+    <!-- MODAL: PENGATURAN TIM -->
+    <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <div class="modal-panel">
+            <div class="modal-head">
+                <h3 id="settingsTitle" class="modal-title">Pengaturan Tim</h3>
+                <button id="btnCloseSettings" type="button" class="modal-close" aria-label="Tutup">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path d="M6 6l12 12M18 6L6 18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="preset-row" aria-label="Preset Pertandingan">
+                <span class="field-label" style="width:100%; margin-bottom:2px;">Preset Cepat</span>
+                <button type="button" class="preset-chip" data-preset="ucl1">PSG vs ARS</button>
+                <button type="button" class="preset-chip" data-preset="ucl2">RMA vs MCI</button>
+                <button type="button" class="preset-chip" data-preset="l1a">PERSIB vs PERSIJA</button>
+                <button type="button" class="preset-chip" data-preset="l1b">PERSEBAYA vs BALI UTD</button>
+            </div>
+
+            <form id="settingsForm">
+                <div class="team-edit-block">
+                    <span class="team-edit-label">TIM A (HOME / KIRI)</span>
+                    <div class="team-edit-grid">
+                        <div class="input-group">
+                            <label for="inputNameA">Nama Tim</label>
+                            <input id="inputNameA" type="text" maxlength="20" required class="text-input">
+                        </div>
+                        <div class="input-group">
+                            <label for="inputAbbrA">Kode (3)</label>
+                            <input id="inputAbbrA" type="text" maxlength="3" required class="text-input abbr">
+                        </div>
+                        <div class="input-group">
+                            <label for="inputColorA">Warna</label>
+                            <input id="inputColorA" type="color" class="color-input">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="team-edit-block">
+                    <span class="team-edit-label">TIM B (AWAY / KANAN)</span>
+                    <div class="team-edit-grid">
+                        <div class="input-group">
+                            <label for="inputNameB">Nama Tim</label>
+                            <input id="inputNameB" type="text" maxlength="20" required class="text-input">
+                        </div>
+                        <div class="input-group">
+                            <label for="inputAbbrB">Kode (3)</label>
+                            <input id="inputAbbrB" type="text" maxlength="3" required class="text-input abbr">
+                        </div>
+                        <div class="input-group">
+                            <label for="inputColorB">Warna</label>
+                            <input id="inputColorB" type="color" class="color-input">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button id="btnCancelSettings" type="button" class="btn-ghost-action">Batal</button>
+                    <button type="submit" class="btn-primary-action">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: KONFIRMASI RESET -->
+    <div id="resetModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+        <div class="modal-panel" style="max-width: 380px; border-top-color: var(--signal-miss);">
+            <div class="modal-head">
+                <h3 id="resetTitle" class="modal-title">Reset Pertandingan?</h3>
+                <button id="btnCloseResetX" type="button" class="modal-close" aria-label="Tutup">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path d="M6 6l12 12M18 6L6 18"/>
+                    </svg>
+                </button>
+            </div>
+            <p style="font-size: 13px; color: var(--ink-secondary); line-height: 1.5; margin-bottom: 20px;">
+                Seluruh skor penalti dan riwayat tendangan akan dikosongkan ke kondisi awal.
+            </p>
+            <div class="modal-footer">
+                <button id="btnCancelReset" type="button" class="btn-ghost-action">Batal</button>
+                <button id="btnConfirmReset" type="button" class="btn-primary-action" style="background: var(--signal-miss); color: #ffffff;">Ya, Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           WEB AUDIO STADIUM ACOUSTICS ENGINE (100% Procedural, Zero External Files)
+           Simulates live stadium crowd bed, goal roar, miss gasp/post thud,
+           and dual-tone referee pea-whistle.
+           ========================================================================== */
+        class StadiumAudioEngine {
+            constructor() {
+                this.ctx = null;
+                this.enabled = false;
+                this.masterGain = null;
+                this.crowdGain = null;
+                this.crowdSource = null;
+                this.crowdFilter = null;
+                this.noiseBuffer = null;
+            }
+
+            init() {
+                if (this.ctx) return;
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+
+                this.ctx = new AudioCtx();
+                this.masterGain = this.ctx.createGain();
+                this.masterGain.gain.value = 0.7;
+                this.masterGain.connect(this.ctx.destination);
+
+                // Create 4-second looping pink-ish noise buffer for realistic stadium crowd texture
+                const sampleRate = this.ctx.sampleRate;
+                const length = sampleRate * 4;
+                this.noiseBuffer = this.ctx.createBuffer(2, length, sampleRate);
+                for (let ch = 0; ch < 2; ch++) {
+                    const data = this.noiseBuffer.getChannelData(ch);
+                    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+                    for (let i = 0; i < length; i++) {
+                        const white = Math.random() * 2 - 1;
+                        b0 = 0.99886 * b0 + white * 0.0555179;
+                        b1 = 0.99332 * b1 + white * 0.0750759;
+                        b2 = 0.96900 * b2 + white * 0.1538520;
+                        b3 = 0.86650 * b3 + white * 0.3104856;
+                        b4 = 0.55000 * b4 + white * 0.5329522;
+                        b5 = -0.7616 * b5 - white * 0.0168980;
+                        data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.04;
+                        b6 = white * 0.115926;
+                    }
+                }
+            }
+
+            toggle() {
+                this.init();
+                if (!this.ctx) return false;
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+                this.enabled = !this.enabled;
+                if (this.enabled) {
+                    this.startCrowdBed();
+                } else {
+                    this.stopCrowdBed();
+                }
+                return this.enabled;
+            }
+
+            startCrowdBed() {
+                if (!this.ctx || this.crowdSource) return;
+                const src = this.ctx.createBufferSource();
+                src.buffer = this.noiseBuffer;
+                src.loop = true;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.value = 620;
+                filter.Q.value = 0.7;
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.001, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.16, this.ctx.currentTime + 0.8);
+
+                src.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.masterGain);
+                src.start();
+
+                this.crowdSource = src;
+                this.crowdFilter = filter;
+                this.crowdGain = gain;
+            }
+
+            stopCrowdBed() {
+                if (!this.crowdSource || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                try {
+                    this.crowdGain.gain.cancelScheduledValues(now);
+                    this.crowdGain.gain.setTargetAtTime(0.0001, now, 0.12);
+                    const oldSrc = this.crowdSource;
+                    setTimeout(() => { try { oldSrc.stop(); } catch (_) {} }, 450);
+                } catch (_) {}
+                this.crowdSource = null;
+                this.crowdFilter = null;
+                this.crowdGain = null;
+            }
+
+            setTension(isHigh) {
+                if (!this.enabled || !this.crowdFilter || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                // Crowd hushes slightly with deeper tense rumble on match-point kicks
+                this.crowdFilter.frequency.setTargetAtTime(isHigh ? 420 : 620, now, 0.4);
+                this.crowdGain.gain.setTargetAtTime(isHigh ? 0.11 : 0.16, now, 0.4);
+            }
+
+            playGoal(isWinner = false) {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+
+                // 1. Sharp net swish
+                const swishSrc = this.ctx.createBufferSource();
+                swishSrc.buffer = this.noiseBuffer;
+                const swishFilter = this.ctx.createBiquadFilter();
+                swishFilter.type = 'highpass';
+                swishFilter.frequency.value = 2200;
+                const swishGain = this.ctx.createGain();
+                swishGain.gain.setValueAtTime(0.001, now);
+                swishGain.gain.linearRampToValueAtTime(0.28, now + 0.04);
+                swishGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                swishSrc.connect(swishFilter);
+                swishFilter.connect(swishGain);
+                swishGain.connect(this.masterGain);
+                swishSrc.start(now);
+                swishSrc.stop(now + 0.28);
+
+                // 2. Massive stadium crowd roar swell
+                const roarSrc = this.ctx.createBufferSource();
+                roarSrc.buffer = this.noiseBuffer;
+                roarSrc.loop = true;
+                const roarFilter = this.ctx.createBiquadFilter();
+                roarFilter.type = 'bandpass';
+                roarFilter.frequency.setValueAtTime(700, now);
+                roarFilter.frequency.exponentialRampToValueAtTime(1450, now + 0.45);
+                roarFilter.frequency.exponentialRampToValueAtTime(800, now + (isWinner ? 3.2 : 2.1));
+                roarFilter.Q.value = 0.65;
+
+                const roarGain = this.ctx.createGain();
+                const peak = isWinner ? 0.72 : 0.52;
+                const dur = isWinner ? 3.6 : 2.3;
+                roarGain.gain.setValueAtTime(0.001, now);
+                roarGain.gain.linearRampToValueAtTime(peak, now + 0.22);
+                roarGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+                roarSrc.connect(roarFilter);
+                roarFilter.connect(roarGain);
+                roarGain.connect(this.masterGain);
+                roarSrc.start(now);
+                roarSrc.stop(now + dur + 0.1);
+
+                if (isWinner) {
+                    setTimeout(() => this.playFullTimeWhistle(), 320);
+                }
+            }
+
+            playMiss(isWinner = false) {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+
+                // 1. Low thud / glove parry
+                const osc = this.ctx.createOscillator();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(48, now + 0.14);
+                const thudGain = this.ctx.createGain();
+                thudGain.gain.setValueAtTime(0.32, now);
+                thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                osc.connect(thudGain);
+                thudGain.connect(this.masterGain);
+                osc.start(now);
+                osc.stop(now + 0.18);
+
+                // 2. Collective crowd gasp / descending groan
+                const groanSrc = this.ctx.createBufferSource();
+                groanSrc.buffer = this.noiseBuffer;
+                groanSrc.loop = true;
+                const groanFilter = this.ctx.createBiquadFilter();
+                groanFilter.type = 'bandpass';
+                groanFilter.frequency.setValueAtTime(980, now + 0.05);
+                groanFilter.frequency.exponentialRampToValueAtTime(340, now + 1.25);
+                groanFilter.Q.value = 1.6;
+
+                const groanGain = this.ctx.createGain();
+                groanGain.gain.setValueAtTime(0.001, now + 0.04);
+                groanGain.gain.linearRampToValueAtTime(0.42, now + 0.2);
+                groanGain.gain.exponentialRampToValueAtTime(0.001, now + 1.45);
+
+                groanSrc.connect(groanFilter);
+                groanFilter.connect(groanGain);
+                groanGain.connect(this.masterGain);
+                groanSrc.start(now + 0.04);
+                groanSrc.stop(now + 1.55);
+
+                if (isWinner) {
+                    setTimeout(() => this.playFullTimeWhistle(), 360);
+                }
+            }
+
+            playFullTimeWhistle() {
+                if (!this.enabled || !this.ctx) return;
+                // Classic three-blast full-time referee whistle (short, short, long)
+                const blasts = [
+                    { offset: 0.0, dur: 0.16 },
+                    { offset: 0.28, dur: 0.16 },
+                    { offset: 0.56, dur: 0.55 },
+                ];
+                blasts.forEach(({ offset, dur }) => this.whistleBlast(offset, dur));
+            }
+
+            whistleBlast(offset, dur) {
+                const start = this.ctx.currentTime + offset;
+                const osc1 = this.ctx.createOscillator();
+                const osc2 = this.ctx.createOscillator();
+                const lfo = this.ctx.createOscillator();
+                const lfoGain = this.ctx.createGain();
+                const gain = this.ctx.createGain();
+
+                osc1.type = 'sine';
+                osc2.type = 'sine';
+                osc1.frequency.setValueAtTime(2820, start);
+                osc2.frequency.setValueAtTime(2980, start);
+
+                // Pea trill modulation
+                lfo.frequency.value = 34;
+                lfoGain.gain.value = 75;
+                lfo.connect(lfoGain);
+                lfoGain.connect(osc1.frequency);
+
+                gain.gain.setValueAtTime(0.001, start);
+                gain.gain.linearRampToValueAtTime(0.16, start + 0.025);
+                gain.gain.setValueAtTime(0.15, start + dur - 0.04);
+                gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+
+                osc1.connect(gain);
+                osc2.connect(gain);
+                gain.connect(this.masterGain);
+
+                osc1.start(start);
+                osc2.start(start);
+                lfo.start(start);
+                osc1.stop(start + dur + 0.02);
+                osc2.stop(start + dur + 0.02);
+                lfo.stop(start + dur + 0.02);
+            }
+        }
+
+        const audio = new StadiumAudioEngine();
+
+        /* ==========================================================================
+           APPLICATION STATE
+           ========================================================================== */
+        const PRESETS = {
+            ucl1: {
+                theme: 'ucl',
+                teamA: { name: 'Paris SG', abbr: 'PSG', color: '#1e40af' },
+                teamB: { name: 'Arsenal', abbr: 'ARS', color: '#dc2626' },
+            },
+            ucl2: {
+                theme: 'ucl',
+                teamA: { name: 'Real Madrid', abbr: 'RMA', color: '#e2e8f0' },
+                teamB: { name: 'Man City', abbr: 'MCI', color: '#38bdf8' },
+            },
+            l1a: {
+                theme: 'liga1',
+                teamA: { name: 'Persib Bandung', abbr: 'PSB', color: '#1d4ed8' },
+                teamB: { name: 'Persija Jakarta', abbr: 'PSJ', color: '#ea580c' },
+            },
+            l1b: {
+                theme: 'liga1',
+                teamA: { name: 'Persebaya', abbr: 'PBY', color: '#15803d' },
+                teamB: { name: 'Bali United', abbr: 'BLU', color: '#dc2626' },
+            },
+        };
+
+        const state = {
+            theme: 'ucl',
+            teamA: { name: 'Paris SG', abbr: 'PSG', color: '#1e40af' },
+            teamB: { name: 'Arsenal', abbr: 'ARS', color: '#dc2626' },
+            firstTeam: 'A',
+            kicksA: [],
+            kicksB: [],
+            history: [],
+            winner: null,
+            winReason: '',
+            victoryDismissed: false,
+        };
+
+        let calloutTimer = null;
+
+        /* ==========================================================================
+           DOM REFERENCES
+           ========================================================================== */
+        const el = {
+            topFeedLabel: document.getElementById('topFeedLabel'),
+            btnThemeUCL: document.getElementById('btnThemeUCL'),
+            btnThemeLiga1: document.getElementById('btnThemeLiga1'),
+            btnAudioToggle: document.getElementById('btnAudioToggle'),
+            audioLabel: document.getElementById('audioLabel'),
+            btnOpenSettings: document.getElementById('btnOpenSettings'),
+
+            ambientWash: document.getElementById('ambientWash'),
+            stadiumFlash: document.getElementById('stadiumFlash'),
+            ledFascia: document.getElementById('ledFascia'),
+            ledTrack: document.getElementById('ledTrack'),
+            pitchCallout: document.getElementById('pitchCallout'),
+            calloutMain: document.getElementById('calloutMain'),
+            calloutSub: document.getElementById('calloutSub'),
+            stakesBanner: document.getElementById('stakesBanner'),
+            stakesKicker: document.getElementById('stakesKicker'),
+            stakesLabel: document.getElementById('stakesLabel'),
+
+            uclLayoutContainer: document.getElementById('uclLayoutContainer'),
+            liga1LayoutContainer: document.getElementById('liga1LayoutContainer'),
+
+            uclRowA: document.getElementById('uclRowA'),
+            uclRowB: document.getElementById('uclRowB'),
+            uclColorA: document.getElementById('uclColorA'),
+            uclColorB: document.getElementById('uclColorB'),
+            uclAbbrA: document.getElementById('uclAbbrA'),
+            uclAbbrB: document.getElementById('uclAbbrB'),
+            uclSlotsA: document.getElementById('uclSlotsA'),
+            uclSlotsB: document.getElementById('uclSlotsB'),
+            uclScoreA: document.getElementById('uclScoreA'),
+            uclScoreB: document.getElementById('uclScoreB'),
+            uclTurnPill: document.getElementById('uclTurnPill'),
+
+            roundBadge: document.getElementById('roundBadge'),
+            ligaTurnBanner: document.getElementById('ligaTurnBanner'),
+            colorBarA: document.getElementById('colorBarA'),
+            colorBarB: document.getElementById('colorBarB'),
+            abbrBadgeA: document.getElementById('abbrBadgeA'),
+            abbrBadgeB: document.getElementById('abbrBadgeB'),
+            displayNameA: document.getElementById('displayNameA'),
+            displayNameB: document.getElementById('displayNameB'),
+            activeIndicatorA: document.getElementById('activeIndicatorA'),
+            activeIndicatorB: document.getElementById('activeIndicatorB'),
+            scoreA: document.getElementById('scoreA'),
+            scoreB: document.getElementById('scoreB'),
+            scoreAMobile: document.getElementById('scoreAMobile'),
+            scoreBMobile: document.getElementById('scoreBMobile'),
+            slotsA: document.getElementById('slotsA'),
+            slotsB: document.getElementById('slotsB'),
+
+            victoryBanner: document.getElementById('victoryBanner'),
+            winnerTeamTitle: document.getElementById('winnerTeamTitle'),
+            winnerReason: document.getElementById('winnerReason'),
+            finalAbbrA: document.getElementById('finalAbbrA'),
+            finalAbbrB: document.getElementById('finalAbbrB'),
+            finalScoreA: document.getElementById('finalScoreA'),
+            finalScoreB: document.getElementById('finalScoreB'),
+            btnCloseWinner: document.getElementById('btnCloseWinner'),
+            btnPlayAgain: document.getElementById('btnPlayAgain'),
+
+            controlAccentBar: document.getElementById('controlAccentBar'),
+            upNextReadout: document.getElementById('upNextReadout'),
+            btnGoal: document.getElementById('btnGoal'),
+            btnMiss: document.getElementById('btnMiss'),
+            btnFirstA: document.getElementById('btnFirstA'),
+            btnFirstB: document.getElementById('btnFirstB'),
+            btnUndo: document.getElementById('btnUndo'),
+            btnReset: document.getElementById('btnReset'),
+
+            historyCount: document.getElementById('historyCount'),
+            ledgerHeadA: document.getElementById('ledgerHeadA'),
+            ledgerHeadB: document.getElementById('ledgerHeadB'),
+            ledgerBody: document.getElementById('ledgerBody'),
+
+            settingsModal: document.getElementById('settingsModal'),
+            btnCloseSettings: document.getElementById('btnCloseSettings'),
+            btnCancelSettings: document.getElementById('btnCancelSettings'),
+            settingsForm: document.getElementById('settingsForm'),
+            inputNameA: document.getElementById('inputNameA'),
+            inputAbbrA: document.getElementById('inputAbbrA'),
+            inputColorA: document.getElementById('inputColorA'),
+            inputNameB: document.getElementById('inputNameB'),
+            inputAbbrB: document.getElementById('inputAbbrB'),
+            inputColorB: document.getElementById('inputColorB'),
+
+            resetModal: document.getElementById('resetModal'),
+            btnCloseResetX: document.getElementById('btnCloseResetX'),
+            btnCancelReset: document.getElementById('btnCancelReset'),
+            btnConfirmReset: document.getElementById('btnConfirmReset'),
+        };
+
+        /* ==========================================================================
+           FIFA / IFAB PENALTY SHOOTOUT LOGIC + LIVE MATCH-POINT CALCULATOR
+           ========================================================================== */
+        function getScore(kicks) {
+            return kicks.filter(Boolean).length;
+        }
+
+        function getCurrentTurn() {
+            const lenA = state.kicksA.length;
+            const lenB = state.kicksB.length;
+            const first = state.firstTeam;
+            const second = first === 'A' ? 'B' : 'A';
+            if (lenA === lenB) {
+                return { team: first, kickerNumber: lenA + 1 };
+            }
+            return { team: second, kickerNumber: (second === 'A' ? lenA : lenB) + 1 };
+        }
+
+        function evaluateOutcome(kicksA, kicksB) {
+            const scoreA = getScore(kicksA);
+            const scoreB = getScore(kicksB);
+            const lenA = kicksA.length;
+            const lenB = kicksB.length;
+
+            if (lenA <= 5 && lenB <= 5) {
+                const remA = 5 - lenA;
+                const remB = 5 - lenB;
+                if (scoreA > scoreB + remB) {
+                    return {
+                        winner: 'A',
+                        reason: (lenA === 5 && lenB === 5)
+                            ? 'Menang di akhir 5 tendangan reguler'
+                            : 'Unggul secara matematis dan tidak mungkin terkejar'
+                    };
+                }
+                if (scoreB > scoreA + remA) {
+                    return {
+                        winner: 'B',
+                        reason: (lenA === 5 && lenB === 5)
+                            ? 'Menang di akhir 5 tendangan reguler'
+                            : 'Unggul secara matematis dan tidak mungkin terkejar'
+                    };
+                }
+            }
+
+            if (lenA >= 5 && lenB >= 5 && lenA === lenB) {
+                if (scoreA > scoreB) {
+                    return { winner: 'A', reason: `Menang di babak Sudden Death (Tendangan ${lenA})` };
+                }
+                if (scoreB > scoreA) {
+                    return { winner: 'B', reason: `Menang di babak Sudden Death (Tendangan ${lenB})` };
+                }
+            }
+            return { winner: null, reason: '' };
+        }
+
+        /**
+         * Determines if the upcoming kick is decisive:
+         * - 'score-to-win': If current kicker scores, they immediately win!
+         * - 'must-score': If current kicker misses, the opponent immediately wins!
+         */
+        function getCurrentStakes() {
+            if (state.winner) return null;
+            const turn = getCurrentTurn();
+            const simGoalA = [...state.kicksA];
+            const simGoalB = [...state.kicksB];
+            const simMissA = [...state.kicksA];
+            const simMissB = [...state.kicksB];
+
+            if (turn.team === 'A') {
+                simGoalA.push(true);
+                simMissA.push(false);
+            } else {
+                simGoalB.push(true);
+                simMissB.push(false);
+            }
+
+            const ifGoal = evaluateOutcome(simGoalA, simGoalB);
+            const ifMiss = evaluateOutcome(simMissA, simMissB);
+            const kickerTeam = turn.team === 'A' ? state.teamA : state.teamB;
+
+            if (ifGoal.winner === turn.team) {
+                return {
+                    type: 'score-to-win',
+                    kicker: `${kickerTeam.abbr} // KICK ${turn.kickerNumber}`,
+                    label: 'SCORE TO WIN',
+                };
+            }
+            if (ifMiss.winner && ifMiss.winner !== turn.team) {
+                return {
+                    type: 'must-score',
+                    kicker: `${kickerTeam.abbr} // KICK ${turn.kickerNumber}`,
+                    label: 'MUST SCORE TO STAY IN',
+                };
+            }
+            return null;
+        }
+
+        /* ==========================================================================
+           BROADCAST SLOT BUILDERS
+           ========================================================================== */
+        function createUCLSlot(status, isActive, slotNumber) {
+            const div = document.createElement('div');
+            div.title = `Tendangan ${slotNumber}`;
+            div.className = 'ucl-slot ' + (
+                status === true ? 'scored' :
+                status === false ? 'missed' :
+                isActive ? 'active' : 'pending'
+            );
+
+            if (status === true) {
+                div.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"><circle cx="12" cy="12" r="7.5"/></svg>`;
+            } else if (status === false) {
+                div.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"><path d="M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5"/></svg>`;
+            } else {
+                div.textContent = slotNumber;
+            }
+            return div;
+        }
+
+        function createLiga1Pip(status, isActive, slotNumber) {
+            const div = document.createElement('div');
+            div.title = `Tendangan ${slotNumber}`;
+            div.className = 'l1-pip ' + (
+                status === true ? 'scored' :
+                status === false ? 'missed' :
+                isActive ? 'active' : ''
+            );
+
+            if (status === true) {
+                div.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+            } else if (status === false) {
+                div.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path stroke-linecap="square" d="M6 6l12 12M18 6L6 18"/></svg>`;
+            } else {
+                div.textContent = slotNumber;
+            }
+            return div;
+        }
+
+        /* ==========================================================================
+           STADIUM ATMOSPHERE & VISUAL FEEDBACK
+           ========================================================================== */
+        function triggerStageReaction(scored, teamAbbr, roundNum) {
+            // Floodlight flash
+            el.stadiumFlash.className = 'stadium-flash';
+            void el.stadiumFlash.offsetWidth;
+            el.stadiumFlash.classList.add(scored ? 'flash-goal' : 'flash-miss');
+
+            // Center-pitch callout
+            el.pitchCallout.className = 'pitch-callout ' + (scored ? 'is-goal' : 'is-miss');
+            el.calloutMain.textContent = scored ? 'GOAL' : 'MISSED';
+            el.calloutSub.textContent = `${teamAbbr} // KICK ${roundNum}`;
+            requestAnimationFrame(() => el.pitchCallout.classList.add('show'));
+
+            clearTimeout(calloutTimer);
+            calloutTimer = setTimeout(() => {
+                el.pitchCallout.classList.remove('show');
+            }, 1250);
+        }
+
+        function updateLEDFascia(stakes, isSuddenDeath) {
+            const comp = state.theme === 'ucl' ? 'UEFA CHAMPIONS LEAGUE' : 'BRI LIGA 1 INDONESIA';
+            let items = [];
+
+            el.ledFascia.classList.remove('tension-high', 'celebration');
+
+            if (state.winner) {
+                const winTeam = state.winner === 'A' ? state.teamA : state.teamB;
+                el.ledFascia.classList.add('celebration');
+                items = [
+                    `FULL TIME`,
+                    `${winTeam.name.toUpperCase()} WINS THE SHOOTOUT`,
+                    `${state.teamA.abbr} ${getScore(state.kicksA)} - ${getScore(state.kicksB)} ${state.teamB.abbr}`,
+                    comp
+                ];
+            } else if (stakes) {
+                el.ledFascia.classList.add('tension-high');
+                items = [
+                    stakes.label,
+                    stakes.kicker,
+                    `${state.teamA.abbr} ${getScore(state.kicksA)} - ${getScore(state.kicksB)} ${state.teamB.abbr}`,
+                    isSuddenDeath ? 'SUDDEN DEATH' : 'DECISIVE KICK'
+                ];
+            } else if (isSuddenDeath) {
+                el.ledFascia.classList.add('tension-high');
+                items = [
+                    'SUDDEN DEATH',
+                    `${state.teamA.abbr} VS ${state.teamB.abbr}`,
+                    'ONE KICK DECIDES ALL',
+                    comp
+                ];
+            } else {
+                items = [
+                    'PENALTY SHOOTOUT LIVE',
+                    `${state.teamA.name.toUpperCase()} VS ${state.teamB.name.toUpperCase()}`,
+                    comp,
+                    'MATCHDAY STADIUM FEED'
+                ];
+            }
+
+            const chunk = items.map((txt) => `<span>${txt}</span><span class="led-accent">//</span>`).join('');
+            el.ledTrack.innerHTML = chunk + chunk;
+        }
+
+        /* ==========================================================================
+           THEME & MAIN RENDER LOOP
+           ========================================================================== */
+        function setTheme(theme) {
+            state.theme = theme;
+            const isUCL = theme === 'ucl';
+
+            el.uclLayoutContainer.classList.toggle('hidden', !isUCL);
+            el.liga1LayoutContainer.classList.toggle('hidden', isUCL);
+
+            el.btnThemeUCL.className = 'seg-btn' + (isUCL ? ' active-ucl' : '');
+            el.btnThemeLiga1.className = 'seg-btn' + (!isUCL ? ' active-liga1' : '');
+
+            el.topFeedLabel.textContent = isUCL ? 'STADIUM FEED // UCL' : 'STADIUM FEED // LIGA 1';
+            el.controlAccentBar.className = 'zone-title-bar' + (isUCL ? '' : ' liga1');
+
+            render();
+        }
+
+        function render() {
+            const scoreA = getScore(state.kicksA);
+            const scoreB = getScore(state.kicksB);
+            const totalKicks = state.history.length;
+            const currentTurn = getCurrentTurn();
+            const isSuddenDeath = (state.kicksA.length >= 5 && state.kicksB.length >= 5 && !state.winner)
+                || Math.max(state.kicksA.length, state.kicksB.length) > 5;
+            const stakes = getCurrentStakes();
+
+            // Dynamic Stadium Ambient Color (shifts to kicking team or winner)
+            const activeColor = state.winner
+                ? (state.winner === 'A' ? state.teamA.color : state.teamB.color)
+                : (currentTurn.team === 'A' ? state.teamA.color : state.teamB.color);
+            document.documentElement.style.setProperty('--active-team-color', activeColor);
+            document.documentElement.style.setProperty('--team-a-color', state.teamA.color);
+            document.documentElement.style.setProperty('--team-b-color', state.teamB.color);
+
+            // Audio tension modulation
+            audio.setTension(Boolean(stakes || isSuddenDeath));
+
+            // Update LED perimeter board
+            updateLEDFascia(stakes, isSuddenDeath);
+
+            // Match-Point Stakes Banner
+            if (stakes) {
+                el.stakesBanner.className = `stakes-banner visible ${stakes.type}`;
+                el.stakesKicker.textContent = stakes.kicker;
+                el.stakesLabel.textContent = stakes.label;
+            } else {
+                el.stakesBanner.className = 'stakes-banner';
+            }
+
+            // UCL Scorebug
+            el.uclColorA.style.backgroundColor = state.teamA.color;
+            el.uclColorB.style.backgroundColor = state.teamB.color;
+            el.uclAbbrA.textContent = state.teamA.abbr;
+            el.uclAbbrB.textContent = state.teamB.abbr;
+            el.uclScoreA.textContent = scoreA;
+            el.uclScoreB.textContent = scoreB;
+            el.uclRowA.classList.toggle('is-kicking', !state.winner && currentTurn.team === 'A');
+            el.uclRowB.classList.toggle('is-kicking', !state.winner && currentTurn.team === 'B');
+
+            // Liga 1 Scorebug
+            el.colorBarA.style.backgroundColor = state.teamA.color;
+            el.colorBarB.style.backgroundColor = state.teamB.color;
+            el.abbrBadgeA.textContent = state.teamA.abbr;
+            el.abbrBadgeB.textContent = state.teamB.abbr;
+            el.displayNameA.textContent = state.teamA.name;
+            el.displayNameB.textContent = state.teamB.name;
+            el.scoreA.textContent = scoreA;
+            el.scoreB.textContent = scoreB;
+            el.scoreAMobile.textContent = scoreA;
+            el.scoreBMobile.textContent = scoreB;
+
+            // First-kicker buttons & ledger headers
+            el.btnFirstA.textContent = state.teamA.abbr;
+            el.btnFirstB.textContent = state.teamB.abbr;
+            el.ledgerHeadA.textContent = state.teamA.abbr;
+            el.ledgerHeadB.textContent = state.teamB.abbr;
+
+            // Compute visible slot count (minimum 5, expands in Sudden Death)
+            const maxKicks = Math.max(state.kicksA.length, state.kicksB.length);
+            let slotCount = 5;
+            if (!state.winner && state.kicksA.length >= 5 && state.kicksB.length >= 5) {
+                slotCount = maxKicks + (state.kicksA.length === state.kicksB.length ? 1 : 0);
+            } else if (maxKicks > 5) {
+                slotCount = maxKicks;
+            }
+
+            el.uclSlotsA.innerHTML = '';
+            el.uclSlotsB.innerHTML = '';
+            el.slotsA.innerHTML = '';
+            el.slotsB.innerHTML = '';
+
+            for (let i = 0; i < slotCount; i++) {
+                const isActiveA = !state.winner && currentTurn.team === 'A' && i === state.kicksA.length;
+                const isActiveB = !state.winner && currentTurn.team === 'B' && i === state.kicksB.length;
+
+                el.uclSlotsA.appendChild(createUCLSlot(state.kicksA[i], isActiveA, i + 1));
+                el.uclSlotsB.appendChild(createUCLSlot(state.kicksB[i], isActiveB, i + 1));
+                el.slotsA.appendChild(createLiga1Pip(state.kicksA[i], isActiveA, i + 1));
+                el.slotsB.appendChild(createLiga1Pip(state.kicksB[i], isActiveB, i + 1));
+            }
+
+            // Status Readouts
+            if (state.winner) {
+                const winTeam = state.winner === 'A' ? state.teamA : state.teamB;
+                el.uclTurnPill.innerHTML = `<span>FULL TIME</span><strong>${winTeam.abbr} WINS</strong><span>${scoreA} - ${scoreB}</span>`;
+                el.ligaTurnBanner.innerHTML = `PEMENANG: <strong>${winTeam.name.toUpperCase()}</strong>`;
+                el.roundBadge.textContent = 'HASIL AKHIR';
+                el.roundBadge.className = 'l1-round-tag is-ft';
+                el.activeIndicatorA.classList.remove('active');
+                el.activeIndicatorB.classList.remove('active');
+                el.upNextReadout.innerHTML = `STATUS: <strong>FULL TIME (${winTeam.abbr})</strong>`;
+            } else {
+                const turnTeam = currentTurn.team === 'A' ? state.teamA : state.teamB;
+                el.uclTurnPill.innerHTML = `${isSuddenDeath ? '<span style="color:#ff6b6b">SUDDEN DEATH</span>' : '<span>ON THE SPOT</span>'}<strong>${turnTeam.abbr}</strong><span>KICK ${currentTurn.kickerNumber}</span>`;
+                el.ligaTurnBanner.innerHTML = `GILIRAN: <strong>${turnTeam.name.toUpperCase()}</strong> — PENENDANG ${currentTurn.kickerNumber}`;
+
+                if (isSuddenDeath) {
+                    el.roundBadge.textContent = 'SUDDEN DEATH';
+                    el.roundBadge.className = 'l1-round-tag is-sd';
+                } else {
+                    el.roundBadge.textContent = 'BABAK 1-5';
+                    el.roundBadge.className = 'l1-round-tag';
+                }
+                el.activeIndicatorA.classList.toggle('active', currentTurn.team === 'A');
+                el.activeIndicatorB.classList.toggle('active', currentTurn.team === 'B');
+                el.upNextReadout.innerHTML = `BERIKUTNYA: <strong>${turnTeam.abbr} — KICK ${currentTurn.kickerNumber}</strong>`;
+            }
+
+            // Victory Banner Takeover
+            if (state.winner && !state.victoryDismissed) {
+                const winTeam = state.winner === 'A' ? state.teamA : state.teamB;
+                el.winnerTeamTitle.textContent = `${winTeam.name.toUpperCase()} WINS`;
+                el.winnerReason.textContent = state.winReason;
+                el.finalAbbrA.textContent = state.teamA.abbr;
+                el.finalAbbrB.textContent = state.teamB.abbr;
+                el.finalScoreA.textContent = scoreA;
+                el.finalScoreB.textContent = scoreB;
+                el.victoryBanner.classList.add('visible');
+            } else {
+                el.victoryBanner.classList.remove('visible');
+            }
+
+            // Control Buttons
+            el.btnGoal.disabled = Boolean(state.winner);
+            el.btnMiss.disabled = Boolean(state.winner);
+            el.btnUndo.disabled = totalKicks === 0;
+            el.btnReset.disabled = totalKicks === 0;
+
+            const lockFirst = totalKicks > 0;
+            const activeClass = state.theme === 'ucl' ? ' active-ucl' : ' active-liga1';
+            el.btnFirstA.disabled = lockFirst;
+            el.btnFirstB.disabled = lockFirst;
+            el.btnFirstA.className = 'seg-btn' + (state.firstTeam === 'A' ? activeClass : '');
+            el.btnFirstB.className = 'seg-btn' + (state.firstTeam === 'B' ? activeClass : '');
+
+            // Round-by-Round Ledger Table
+            el.historyCount.textContent = `${totalKicks} ${totalKicks === 1 ? 'KICK' : 'KICKS'}`;
+            renderLedger();
+        }
+
+        function renderLedger() {
+            const rounds = Math.max(state.kicksA.length, state.kicksB.length);
+            if (rounds === 0) {
+                el.ledgerBody.innerHTML = `
+                    <tr>
+                        <td colspan="3" class="ledger-empty">
+                            MENUNGGU TENDANGAN PERTAMA — TEKAN GOL (G) ATAU GAGAL (X)
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            const rows = [];
+            for (let r = rounds - 1; r >= 0; r--) {
+                const a = state.kicksA[r];
+                const b = state.kicksB[r];
+                const isSD = r >= 5;
+
+                const formatCell = (val) => {
+                    if (val === true) return `<span class="ledger-mark goal">O &nbsp;GOAL</span>`;
+                    if (val === false) return `<span class="ledger-mark miss">X &nbsp;MISS</span>`;
+                    return `<span class="ledger-mark pending">—</span>`;
+                };
+
+                rows.push(`
+                    <tr class="${isSD ? 'is-sd' : ''}">
+                        <td class="ledger-round">${isSD ? `SD${r - 4}` : `#${r + 1}`}</td>
+                        <td>${formatCell(a)}</td>
+                        <td>${formatCell(b)}</td>
+                    </tr>
+                `);
+            }
+            el.ledgerBody.innerHTML = rows.join('');
+        }
+
+        /* ==========================================================================
+           MATCH ACTIONS
+           ========================================================================== */
+        function recordKick(scored) {
+            if (state.winner) return;
+            const turn = getCurrentTurn();
+            const teamObj = turn.team === 'A' ? state.teamA : state.teamB;
+
+            if (turn.team === 'A') state.kicksA.push(scored);
+            else state.kicksB.push(scored);
+            state.history.push({ team: turn.team, round: turn.kickerNumber, scored });
+
+            const result = evaluateOutcome(state.kicksA, state.kicksB);
+            const isMatchWinner = Boolean(result.winner);
+
+            if (isMatchWinner) {
+                state.winner = result.winner;
+                state.winReason = result.reason;
+                state.victoryDismissed = false;
+            }
+
+            triggerStageReaction(scored, teamObj.abbr, turn.kickerNumber);
+            if (scored) audio.playGoal(isMatchWinner);
+            else audio.playMiss(isMatchWinner);
+
+            render();
+        }
+
+        function undoLastKick() {
+            if (state.history.length === 0) return;
+            const last = state.history.pop();
+            if (last.team === 'A') state.kicksA.pop();
+            else state.kicksB.pop();
+            state.winner = null;
+            state.winReason = '';
+            state.victoryDismissed = false;
+            render();
+        }
+
+        function resetMatch() {
+            state.kicksA = [];
+            state.kicksB = [];
+            state.history = [];
+            state.winner = null;
+            state.winReason = '';
+            state.victoryDismissed = false;
+            closeModal(el.resetModal);
+            render();
+        }
+
+        function openModal(m) { m.classList.add('open'); }
+        function closeModal(m) { m.classList.remove('open'); }
+
+        /* ==========================================================================
+           EVENT LISTENERS & KEYBOARD SHORTCUTS
+           ========================================================================== */
+        el.btnThemeUCL.addEventListener('click', () => setTheme('ucl'));
+        el.btnThemeLiga1.addEventListener('click', () => setTheme('liga1'));
+
+        el.btnAudioToggle.addEventListener('click', () => {
+            const on = audio.toggle();
+            el.btnAudioToggle.classList.toggle('audio-on', on);
+            el.audioLabel.textContent = on ? 'STADIUM ON' : 'AUDIO OFF';
+            if (on) {
+                const stakes = getCurrentStakes();
+                const isSD = state.kicksA.length >= 5 && state.kicksB.length >= 5 && !state.winner;
+                audio.setTension(Boolean(stakes || isSD));
+            }
+        });
+
+        el.btnGoal.addEventListener('click', () => recordKick(true));
+        el.btnMiss.addEventListener('click', () => recordKick(false));
+        el.btnUndo.addEventListener('click', undoLastKick);
+
+        el.btnFirstA.addEventListener('click', () => {
+            if (state.history.length === 0) { state.firstTeam = 'A'; render(); }
+        });
+        el.btnFirstB.addEventListener('click', () => {
+            if (state.history.length === 0) { state.firstTeam = 'B'; render(); }
+        });
+
+        // Settings Modal
+        el.btnOpenSettings.addEventListener('click', () => {
+            el.inputNameA.value = state.teamA.name;
+            el.inputAbbrA.value = state.teamA.abbr;
+            el.inputColorA.value = state.teamA.color;
+            el.inputNameB.value = state.teamB.name;
+            el.inputAbbrB.value = state.teamB.abbr;
+            el.inputColorB.value = state.teamB.color;
+            openModal(el.settingsModal);
+        });
+
+        document.querySelectorAll('.preset-chip').forEach((chip) => {
+            chip.addEventListener('click', () => {
+                const p = PRESETS[chip.dataset.preset];
+                if (!p) return;
+                el.inputNameA.value = p.teamA.name;
+                el.inputAbbrA.value = p.teamA.abbr;
+                el.inputColorA.value = p.teamA.color;
+                el.inputNameB.value = p.teamB.name;
+                el.inputAbbrB.value = p.teamB.abbr;
+                el.inputColorB.value = p.teamB.color;
+            });
+        });
+
+        el.btnCloseSettings.addEventListener('click', () => closeModal(el.settingsModal));
+        el.btnCancelSettings.addEventListener('click', () => closeModal(el.settingsModal));
+        el.settingsForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const nameA = el.inputNameA.value.trim() || 'Team A';
+            const nameB = el.inputNameB.value.trim() || 'Team B';
+            const abbrA = (el.inputAbbrA.value.trim() || nameA.substring(0, 3)).toUpperCase().substring(0, 3);
+            const abbrB = (el.inputAbbrB.value.trim() || nameB.substring(0, 3)).toUpperCase().substring(0, 3);
+            state.teamA = { name: nameA, abbr: abbrA, color: el.inputColorA.value };
+            state.teamB = { name: nameB, abbr: abbrB, color: el.inputColorB.value };
+            closeModal(el.settingsModal);
+            render();
+        });
+
+        // Reset & Victory Controls
+        el.btnReset.addEventListener('click', () => {
+            if (state.history.length === 0) return;
+            openModal(el.resetModal);
+        });
+        el.btnCloseResetX.addEventListener('click', () => closeModal(el.resetModal));
+        el.btnCancelReset.addEventListener('click', () => closeModal(el.resetModal));
+        el.btnConfirmReset.addEventListener('click', resetMatch);
+
+        el.btnCloseWinner.addEventListener('click', () => {
+            state.victoryDismissed = true;
+            render();
+        });
+        el.btnPlayAgain.addEventListener('click', resetMatch);
+
+        // Backdrop click to close modals
+        [el.settingsModal, el.resetModal].forEach((modal) => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeModal(modal);
+            });
+        });
+
+        // Keyboard shortcuts for live pitchside operation
+        window.addEventListener('keydown', (e) => {
+            if (el.settingsModal.classList.contains('open') || el.resetModal.classList.contains('open')) {
+                if (e.key === 'Escape') {
+                    closeModal(el.settingsModal);
+                    closeModal(el.resetModal);
+                }
+                return;
+            }
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+            const key = e.key.toLowerCase();
+            if (key === 'g' || key === 'o') {
+                recordKick(true);
+            } else if (key === 'x') {
+                recordKick(false);
+            } else if (key === 'z') {
+                undoLastKick();
+            } else if (key === 'm') {
+                el.btnAudioToggle.click();
+            } else if (key === 't') {
+                setTheme(state.theme === 'ucl' ? 'liga1' : 'ucl');
+            }
+        });
+
+        // Boot
+        setTheme('ucl');
+    </script>
+</body>
+</html>

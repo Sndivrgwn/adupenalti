@@ -1,0 +1,2938 @@
+/* ==========================================================================
+   APP COORDINATOR — UNIFIED TOURNAMENT, LEAGUE, GROUP, BRACKET & STADIUM LIVE
+   ========================================================================== */
+(function () {
+    'use strict';
+
+    const audio = new window.StadiumAudioEngine();
+    const ME = window.MatchEngine;
+    const SE = window.ShootoutEngine;
+    const LE = window.LeagueEngine;
+    const BE = window.BracketEngine;
+    const TD = window.TeamDatabase;
+
+    let tournament = BE.loadTournament() || BE.createTournament({
+        name: 'UEFA CHAMPIONS LEAGUE',
+        theme: 'ucl',
+        mode: 'knockout',
+        playMode: 'match',
+        halfMinutes: 5,
+        allowExtraTime: true,
+        twoLegKnockout: false,
+        homeAwayLeague: false,
+        size: 8,
+        includeThirdPlace: true,
+        regularKicks: 5,
+    });
+
+    const ui = {
+        view: tournament.mode === 'knockout' ? 'bracket' : 'league', // 'league' | 'bracket' | 'stadium'
+        swapMode: false,
+        swapFirstSlot: null,
+        victoryDismissed: false,
+        calloutTimer: null,
+        confirmCallback: null,
+
+        // Live match timer
+        clockRunning: false,
+        clockInterval: null,
+        lastTickMs: 0,
+        selectedLeagueMd: 1,
+
+        // 3-Step Wizard draft state
+        wizardStep: 1,
+        draft: {
+            mode: 'knockout',
+            theme: 'ucl',
+            playMode: 'match',
+            halfMinutes: 5,
+            size: 8,
+            groupCount: 2,
+            qualifyPerGroup: 2,
+            bestExtraCount: 0,
+            twoLegKnockout: false,
+            homeAwayLeague: false,
+            allowExtraTime: true,
+            includeThirdPlace: true,
+            regularKicks: 5,
+            startEmpty: false,
+            teams: [],
+        },
+
+        // Team Picker state
+        pickerTarget: null,
+        pickerTab: 'liga1',
+        pickerOnlineResults: [],
+
+        // Quick Score target & Clean Broadcast state
+        quickScoreMatch: null,
+        cleanBroadcast: false,
+    };
+
+    /* ==========================================================================
+       DOM REFERENCES
+       ========================================================================== */
+    const el = {
+        topTournamentTitle: document.getElementById('topTournamentTitle'),
+        topFeedLabel: document.getElementById('topFeedLabel'),
+        btnViewLeague: document.getElementById('btnViewLeague'),
+        btnViewBracket: document.getElementById('btnViewBracket'),
+        btnViewStadium: document.getElementById('btnViewStadium'),
+        btnOpenLibrary: document.getElementById('btnOpenLibrary'),
+        btnOpenTopScorers: document.getElementById('btnOpenTopScorers'),
+        btnNewTournamentTop: document.getElementById('btnNewTournamentTop'),
+        btnCleanBroadcast: document.getElementById('btnCleanBroadcast'),
+        btnExitBroadcast: document.getElementById('btnExitBroadcast'),
+        btnThemeUCL: document.getElementById('btnThemeUCL'),
+        btnThemeLiga1: document.getElementById('btnThemeLiga1'),
+        btnAudioToggle: document.getElementById('btnAudioToggle'),
+        audioLabel: document.getElementById('audioLabel'),
+        btnOpenTeamSettings: document.getElementById('btnOpenTeamSettings'),
+
+        // League / Group View
+        leagueView: document.getElementById('leagueView'),
+        leagueModePill: document.getElementById('leagueModePill'),
+        leagueFormatPill: document.getElementById('leagueFormatPill'),
+        leagueDurationPill: document.getElementById('leagueDurationPill'),
+        leagueTournamentName: document.getElementById('leagueTournamentName'),
+        btnAdvanceGroups: document.getElementById('btnAdvanceGroups'),
+        btnEditRulesFromLeague: document.getElementById('btnEditRulesFromLeague'),
+        btnResetLeagueScores: document.getElementById('btnResetLeagueScores'),
+        leagueChampionStrip: document.getElementById('leagueChampionStrip'),
+        leagueChampColor: document.getElementById('leagueChampColor'),
+        leagueChampName: document.getElementById('leagueChampName'),
+        leagueChampSub: document.getElementById('leagueChampSub'),
+        leagueBody: document.getElementById('leagueBody'),
+
+        // Bracket View
+        bracketView: document.getElementById('bracketView'),
+        bracketThemePill: document.getElementById('bracketThemePill'),
+        bracketSizePill: document.getElementById('bracketSizePill'),
+        bracketKicksPill: document.getElementById('bracketKicksPill'),
+        bracketThirdPill: document.getElementById('bracketThirdPill'),
+        bracketTournamentName: document.getElementById('bracketTournamentName'),
+        btnQuickSizeMinus: document.getElementById('btnQuickSizeMinus'),
+        quickSizeDisplay: document.getElementById('quickSizeDisplay'),
+        btnQuickSizePlus: document.getElementById('btnQuickSizePlus'),
+        btnEmptyBracket: document.getElementById('btnEmptyBracket'),
+        btnAutoFill: document.getElementById('btnAutoFill'),
+        btnEditRulesFromBracket: document.getElementById('btnEditRulesFromBracket'),
+        btnToggleSwap: document.getElementById('btnToggleSwap'),
+        swapBtnLabel: document.getElementById('swapBtnLabel'),
+        btnShuffleBracket: document.getElementById('btnShuffleBracket'),
+        btnResetTournament: document.getElementById('btnResetTournament'),
+        swapNotice: document.getElementById('swapNotice'),
+        swapNoticeText: document.getElementById('swapNoticeText'),
+        btnCancelSwap: document.getElementById('btnCancelSwap'),
+        championStrip: document.getElementById('championStrip'),
+        championColorBar: document.getElementById('championColorBar'),
+        championName: document.getElementById('championName'),
+        championPodiumSub: document.getElementById('championPodiumSub'),
+        bracketCanvasWrap: document.getElementById('bracketCanvasWrap'),
+        bracketTree: document.getElementById('bracketTree'),
+
+        // Stadium View
+        stadiumView: document.getElementById('stadiumView'),
+        stadiumStage: document.getElementById('stadiumStage'),
+        stadiumFlash: document.getElementById('stadiumFlash'),
+        ledFascia: document.getElementById('ledFascia'),
+        ledTrack: document.getElementById('ledTrack'),
+        pitchCallout: document.getElementById('pitchCallout'),
+        calloutMain: document.getElementById('calloutMain'),
+        calloutSub: document.getElementById('calloutSub'),
+        stakesBanner: document.getElementById('stakesBanner'),
+        stakesKicker: document.getElementById('stakesKicker'),
+        stakesLabel: document.getElementById('stakesLabel'),
+
+        // UCL Live Match Bug
+        uclMatchContainer: document.getElementById('uclMatchContainer'),
+        uclClockPhase: document.getElementById('uclClockPhase'),
+        uclClockTime: document.getElementById('uclClockTime'),
+        uclMatchColorA: document.getElementById('uclMatchColorA'),
+        uclMatchColorB: document.getElementById('uclMatchColorB'),
+        uclMatchBadgeWrapA: document.getElementById('uclMatchBadgeWrapA'),
+        uclMatchBadgeWrapB: document.getElementById('uclMatchBadgeWrapB'),
+        uclMatchAbbrA: document.getElementById('uclMatchAbbrA'),
+        uclMatchAbbrB: document.getElementById('uclMatchAbbrB'),
+        uclRedCardsA: document.getElementById('uclRedCardsA'),
+        uclRedCardsB: document.getElementById('uclRedCardsB'),
+        uclMatchScoreA: document.getElementById('uclMatchScoreA'),
+        uclMatchScoreB: document.getElementById('uclMatchScoreB'),
+        uclMatchLabel: document.getElementById('uclMatchLabel'),
+        uclAddedBadge: document.getElementById('uclAddedBadge'),
+        uclMatchAgg: document.getElementById('uclMatchAgg'),
+
+        // UCL Penalty Bug
+        uclLayoutContainer: document.getElementById('uclLayoutContainer'),
+        uclHeaderTitle: document.getElementById('uclHeaderTitle'),
+        uclRowA: document.getElementById('uclRowA'),
+        uclRowB: document.getElementById('uclRowB'),
+        uclColorA: document.getElementById('uclColorA'),
+        uclColorB: document.getElementById('uclColorB'),
+        uclBadgeWrapA: document.getElementById('uclBadgeWrapA'),
+        uclBadgeWrapB: document.getElementById('uclBadgeWrapB'),
+        uclAbbrA: document.getElementById('uclAbbrA'),
+        uclAbbrB: document.getElementById('uclAbbrB'),
+        uclSlotsA: document.getElementById('uclSlotsA'),
+        uclSlotsB: document.getElementById('uclSlotsB'),
+        uclScoreA: document.getElementById('uclScoreA'),
+        uclScoreB: document.getElementById('uclScoreB'),
+        uclTurnPill: document.getElementById('uclTurnPill'),
+
+        // Liga 1 Bar
+        liga1LayoutContainer: document.getElementById('liga1LayoutContainer'),
+        l1MatchTag: document.getElementById('l1MatchTag'),
+        l1CenterLabel: document.getElementById('l1CenterLabel'),
+        roundBadge: document.getElementById('roundBadge'),
+        ligaTurnBanner: document.getElementById('ligaTurnBanner'),
+        colorBarA: document.getElementById('colorBarA'),
+        colorBarB: document.getElementById('colorBarB'),
+        abbrBadgeA: document.getElementById('abbrBadgeA'),
+        abbrBadgeB: document.getElementById('abbrBadgeB'),
+        displayNameA: document.getElementById('displayNameA'),
+        displayNameB: document.getElementById('displayNameB'),
+        activeIndicatorA: document.getElementById('activeIndicatorA'),
+        activeIndicatorB: document.getElementById('activeIndicatorB'),
+        scoreA: document.getElementById('scoreA'),
+        scoreB: document.getElementById('scoreB'),
+        scoreAMobile: document.getElementById('scoreAMobile'),
+        scoreBMobile: document.getElementById('scoreBMobile'),
+        slotsA: document.getElementById('slotsA'),
+        slotsB: document.getElementById('slotsB'),
+
+        // Victory Takeover
+        victoryBanner: document.getElementById('victoryBanner'),
+        victoryKicker: document.getElementById('victoryKicker'),
+        winnerTeamTitle: document.getElementById('winnerTeamTitle'),
+        winnerReason: document.getElementById('winnerReason'),
+        finalAbbrA: document.getElementById('finalAbbrA'),
+        finalAbbrB: document.getElementById('finalAbbrB'),
+        finalScoreA: document.getElementById('finalScoreA'),
+        finalScoreB: document.getElementById('finalScoreB'),
+        btnCloseWinner: document.getElementById('btnCloseWinner'),
+        btnReplayMatch: document.getElementById('btnReplayMatch'),
+        btnBackToBracket: document.getElementById('btnBackToBracket'),
+
+        // Operator Desk
+        controlAccentBar: document.getElementById('controlAccentBar'),
+        deskMatchLabel: document.getElementById('deskMatchLabel'),
+        upNextReadout: document.getElementById('upNextReadout'),
+        matchControlsPane: document.getElementById('matchControlsPane'),
+        penaltyControlsPane: document.getElementById('penaltyControlsPane'),
+        deskFootballClock: document.getElementById('deskFootballClock'),
+        deskPhaseLabel: document.getElementById('deskPhaseLabel'),
+        deskRealCountdown: document.getElementById('deskRealCountdown'),
+        btnToggleClock: document.getElementById('btnToggleClock'),
+        btnNextPhase: document.getElementById('btnNextPhase'),
+        matchDeciderBar: document.getElementById('matchDeciderBar'),
+        matchDeciderText: document.getElementById('matchDeciderText'),
+        btnStartET: document.getElementById('btnStartET'),
+        btnStartPenalties: document.getElementById('btnStartPenalties'),
+        inputGoalScorer: document.getElementById('inputGoalScorer'),
+        btnRedCardA: document.getElementById('btnRedCardA'),
+        btnRedCardB: document.getElementById('btnRedCardB'),
+        btnMatchGoalA: document.getElementById('btnMatchGoalA'),
+        btnMatchGoalB: document.getElementById('btnMatchGoalB'),
+        btnMatchGoalALabel: document.getElementById('btnMatchGoalALabel'),
+        btnMatchGoalBLabel: document.getElementById('btnMatchGoalBLabel'),
+        btnGoal: document.getElementById('btnGoal'),
+        btnMiss: document.getElementById('btnMiss'),
+        firstKickerGroup: document.getElementById('firstKickerGroup'),
+        btnFirstA: document.getElementById('btnFirstA'),
+        btnFirstB: document.getElementById('btnFirstB'),
+        btnDeskBracket: document.getElementById('btnDeskBracket'),
+        deskBackBtnLabel: document.getElementById('deskBackBtnLabel'),
+        btnUndo: document.getElementById('btnUndo'),
+        btnResetMatch: document.getElementById('btnResetMatch'),
+
+        ledgerTitle: document.getElementById('ledgerTitle'),
+        historyCount: document.getElementById('historyCount'),
+        ledgerHeadA: document.getElementById('ledgerHeadA'),
+        ledgerHeadB: document.getElementById('ledgerHeadB'),
+        ledgerBody: document.getElementById('ledgerBody'),
+
+        // 3-Step Wizard Modal
+        tournamentModal: document.getElementById('tournamentModal'),
+        btnCloseTournamentModal: document.getElementById('btnCloseTournamentModal'),
+        btnCancelTournamentModal: document.getElementById('btnCancelTournamentModal'),
+        tournamentForm: document.getElementById('tournamentForm'),
+        wizardSteps: document.getElementById('wizardSteps'),
+        wizardStep1: document.getElementById('wizardStep1'),
+        wizardStep2: document.getElementById('wizardStep2'),
+        wizardStep3: document.getElementById('wizardStep3'),
+        modeCardsGrid: document.getElementById('modeCardsGrid'),
+        inputTournamentName: document.getElementById('inputTournamentName'),
+        wizardThemeSelector: document.getElementById('wizardThemeSelector'),
+        playModeSelector: document.getElementById('playModeSelector'),
+        halfDurationBox: document.getElementById('halfDurationBox'),
+        inputHalfMinutes: document.getElementById('inputHalfMinutes'),
+        halfScaleHint: document.getElementById('halfScaleHint'),
+        btnDraftSizeMinus: document.getElementById('btnDraftSizeMinus'),
+        inputSizeNumber: document.getElementById('inputSizeNumber'),
+        btnDraftSizePlus: document.getElementById('btnDraftSizePlus'),
+        sizeQuickChips: document.getElementById('sizeQuickChips'),
+        sizeStructureNote: document.getElementById('sizeStructureNote'),
+        groupConfigBox: document.getElementById('groupConfigBox'),
+        btnGroupMinus: document.getElementById('btnGroupMinus'),
+        groupCountVal: document.getElementById('groupCountVal'),
+        btnGroupPlus: document.getElementById('btnGroupPlus'),
+        qualifyPerGroupSelector: document.getElementById('qualifyPerGroupSelector'),
+        bestExtraLabel: document.getElementById('bestExtraLabel'),
+        btnExtraMinus: document.getElementById('btnExtraMinus'),
+        bestExtraVal: document.getElementById('bestExtraVal'),
+        btnExtraPlus: document.getElementById('btnExtraPlus'),
+        twoLegRow: document.getElementById('twoLegRow'),
+        inputTwoLeg: document.getElementById('inputTwoLeg'),
+        homeAwayLeagueRow: document.getElementById('homeAwayLeagueRow'),
+        inputHomeAwayLeague: document.getElementById('inputHomeAwayLeague'),
+        extraTimeRow: document.getElementById('extraTimeRow'),
+        inputExtraTime: document.getElementById('inputExtraTime'),
+        thirdPlaceRow: document.getElementById('thirdPlaceRow'),
+        inputThirdPlace: document.getElementById('inputThirdPlace'),
+        kicksSelector: document.getElementById('kicksSelector'),
+        btnPresetUCL: document.getElementById('btnPresetUCL'),
+        btnPresetLiga1: document.getElementById('btnPresetLiga1'),
+        btnPresetTimnas: document.getElementById('btnPresetTimnas'),
+        btnShuffleDraft: document.getElementById('btnShuffleDraft'),
+        startEmptyOption: document.getElementById('startEmptyOption'),
+        inputStartEmpty: document.getElementById('inputStartEmpty'),
+        rosterEditorGrid: document.getElementById('rosterEditorGrid'),
+        btnWizardPrev: document.getElementById('btnWizardPrev'),
+        btnWizardNext: document.getElementById('btnWizardNext'),
+        btnWizardSubmit: document.getElementById('btnWizardSubmit'),
+
+        // Match Team Settings Modal
+        teamSettingsModal: document.getElementById('teamSettingsModal'),
+        btnCloseTeamModal: document.getElementById('btnCloseTeamModal'),
+        btnCancelTeamModal: document.getElementById('btnCancelTeamModal'),
+        teamSettingsForm: document.getElementById('teamSettingsForm'),
+        inputNameA: document.getElementById('inputNameA'),
+        inputAbbrA: document.getElementById('inputAbbrA'),
+        inputColorA: document.getElementById('inputColorA'),
+        inputNameB: document.getElementById('inputNameB'),
+        inputAbbrB: document.getElementById('inputAbbrB'),
+        inputColorB: document.getElementById('inputColorB'),
+
+        // Confirm Modal
+        confirmModal: document.getElementById('confirmModal'),
+        confirmTitle: document.getElementById('confirmTitle'),
+        confirmBody: document.getElementById('confirmBody'),
+        btnCloseConfirmX: document.getElementById('btnCloseConfirmX'),
+        btnCancelConfirm: document.getElementById('btnCancelConfirm'),
+        btnAcceptConfirm: document.getElementById('btnAcceptConfirm'),
+
+        // Team Picker Modal
+        teamPickerModal: document.getElementById('teamPickerModal'),
+        teamPickerSlotLabel: document.getElementById('teamPickerSlotLabel'),
+        btnClosePickerModal: document.getElementById('btnClosePickerModal'),
+        btnCancelPicker: document.getElementById('btnCancelPicker'),
+        btnClearSlot: document.getElementById('btnClearSlot'),
+        pickerTabs: document.getElementById('pickerTabs'),
+        pickerBrowseSection: document.getElementById('pickerBrowseSection'),
+        pickerSearchInput: document.getElementById('pickerSearchInput'),
+        btnPickerSearch: document.getElementById('btnPickerSearch'),
+        pickerOnlineLeagues: document.getElementById('pickerOnlineLeagues'),
+        pickerStatus: document.getElementById('pickerStatus'),
+        pickerGrid: document.getElementById('pickerGrid'),
+        pickerCustomForm: document.getElementById('pickerCustomForm'),
+        customTeamName: document.getElementById('customTeamName'),
+        customTeamAbbr: document.getElementById('customTeamAbbr'),
+        customTeamColor: document.getElementById('customTeamColor'),
+        customTeamBadge: document.getElementById('customTeamBadge'),
+
+        // Edit Active Tournament Rules Modal
+        editRulesModal: document.getElementById('editRulesModal'),
+        btnCloseEditRules: document.getElementById('btnCloseEditRules'),
+        btnCancelEditRules: document.getElementById('btnCancelEditRules'),
+        editRulesForm: document.getElementById('editRulesForm'),
+        editTournamentName: document.getElementById('editTournamentName'),
+        editPlayModeBox: document.getElementById('editPlayModeBox'),
+        editPlayModeSelector: document.getElementById('editPlayModeSelector'),
+        editHalfMinutesBox: document.getElementById('editHalfMinutesBox'),
+        editHalfMinutes: document.getElementById('editHalfMinutes'),
+        editHalfHint: document.getElementById('editHalfHint'),
+        editExtraTimeRow: document.getElementById('editExtraTimeRow'),
+        editExtraTime: document.getElementById('editExtraTime'),
+        editKicksSelector: document.getElementById('editKicksSelector'),
+
+        // Quick Score Modal
+        quickScoreModal: document.getElementById('quickScoreModal'),
+        quickScoreSub: document.getElementById('quickScoreSub'),
+        qsTeamA: document.getElementById('qsTeamA'),
+        qsTeamB: document.getElementById('qsTeamB'),
+        qsInputA: document.getElementById('qsInputA'),
+        qsInputB: document.getElementById('qsInputB'),
+        quickScoreForm: document.getElementById('quickScoreForm'),
+        btnCloseQuickScore: document.getElementById('btnCloseQuickScore'),
+        btnCancelQuickScore: document.getElementById('btnCancelQuickScore'),
+
+        // Top Scorers Modal
+        topScorersModal: document.getElementById('topScorersModal'),
+        topScorersBody: document.getElementById('topScorersBody'),
+        btnCloseTopScorers: document.getElementById('btnCloseTopScorers'),
+        btnCloseTopScorersFoot: document.getElementById('btnCloseTopScorersFoot'),
+
+        // Library Modal
+        libraryModal: document.getElementById('libraryModal'),
+        libraryList: document.getElementById('libraryList'),
+        btnExportJSON: document.getElementById('btnExportJSON'),
+        btnDownloadTemplate: document.getElementById('btnDownloadTemplate'),
+        inputImportJSON: document.getElementById('inputImportJSON'),
+        btnCloseLibrary: document.getElementById('btnCloseLibrary'),
+        btnCloseLibraryFoot: document.getElementById('btnCloseLibraryFoot'),
+    };
+
+    /* ==========================================================================
+       CORE HELPERS
+       ========================================================================== */
+    function getActiveMatch() {
+        const m = BE.getMatchByRef(tournament, tournament.activeMatchRef);
+        if (m && !m.isByeMatch && !m.isSolo && m.teamA && m.teamB) return m;
+        // Fallback search
+        if (tournament.mode === 'league' && tournament.league && tournament.league.fixtures.length) {
+            tournament.activeMatchRef = { scope: 'league', matchId: tournament.league.fixtures[0].id };
+            return tournament.league.fixtures[0];
+        }
+        if (tournament.mode === 'group_knockout' && tournament.groups.length) {
+            const g = tournament.groups[0];
+            if (g.fixtures.length) {
+                tournament.activeMatchRef = { scope: 'group', groupId: g.id, matchId: g.fixtures[0].id };
+                return g.fixtures[0];
+            }
+        }
+        const ids = Object.keys(tournament.matches || {});
+        for (const id of ids) {
+            const c = tournament.matches[id];
+            if (!c.isByeMatch && !c.isSolo && c.teamA && c.teamB) {
+                tournament.activeMatchRef = { scope: 'knockout', matchId: id };
+                return c;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Returns whether the active match is currently in Penalty Shootout mode
+     * (either tournament playMode === 'penalties' OR match transitioned to phase 'PEN').
+     */
+    function isPenaltyPhaseActive(match) {
+        if (!match) return true;
+        if (match.scope === 'knockout' && tournament.playMode === 'penalties') return true;
+        return Boolean(match.clock && match.clock.phase === 'PEN');
+    }
+
+    function openModal(m) { m.classList.add('open'); }
+    function closeModal(m) { m.classList.remove('open'); }
+
+    function askConfirm(title, body, onAccept) {
+        el.confirmTitle.textContent = title;
+        el.confirmBody.textContent = body;
+        ui.confirmCallback = onAccept;
+        openModal(el.confirmModal);
+    }
+
+    function stopClock() {
+        ui.clockRunning = false;
+        if (ui.clockInterval) {
+            clearInterval(ui.clockInterval);
+            ui.clockInterval = null;
+        }
+    }
+
+    function setCleanBroadcast(enabled) {
+        ui.cleanBroadcast = Boolean(enabled && ui.view === 'stadium');
+        document.body.classList.toggle('clean-broadcast', ui.cleanBroadcast);
+    }
+
+    function setView(viewName) {
+        if (viewName !== 'stadium') {
+            stopClock();
+            setCleanBroadcast(false);
+        }
+        ui.view = viewName;
+        if (viewName === 'stadium') {
+            ui.swapMode = false;
+            ui.swapFirstSlot = null;
+        }
+        renderAll();
+    }
+
+    function setTheme(theme) {
+        tournament.theme = theme;
+        BE.saveTournament(tournament);
+        renderAll();
+    }
+
+    function openMatchRefInStadium(ref) {
+        const m = BE.getMatchByRef(tournament, ref);
+        if (!m || m.isByeMatch || m.isSolo || !m.teamA || !m.teamB) return;
+        stopClock();
+        tournament.activeMatchRef = ref;
+        ui.victoryDismissed = Boolean(m.completed);
+        BE.saveTournament(tournament);
+        setView('stadium');
+    }
+
+    function getBackViewForMatch(match) {
+        if (!match) return tournament.mode === 'knockout' ? 'bracket' : 'league';
+        return match.scope === 'knockout' ? 'bracket' : 'league';
+    }
+
+    /* ==========================================================================
+       HEADER & VIEW SWITCHING
+       ========================================================================== */
+    function renderHeader() {
+        const isUCL = tournament.theme === 'ucl';
+        el.topTournamentTitle.textContent = tournament.name;
+        el.topFeedLabel.textContent = isUCL ? 'STADIUM FEED // UCL' : 'STADIUM FEED // LIGA 1';
+
+        el.btnThemeUCL.className = 'seg-btn' + (isUCL ? ' active-ucl' : '');
+        el.btnThemeLiga1.className = 'seg-btn' + (!isUCL ? ' active-liga1' : '');
+
+        const showLeagueTab = tournament.mode === 'league' || tournament.mode === 'group_knockout';
+        const showBracketTab = tournament.mode === 'knockout' || tournament.mode === 'group_knockout';
+
+        el.btnViewLeague.classList.toggle('hidden', !showLeagueTab);
+        el.btnViewLeague.textContent = tournament.mode === 'league' ? 'KLASEMEN' : 'FASE GRUP';
+        el.btnViewBracket.classList.toggle('hidden', !showBracketTab);
+
+        // Guard invalid view
+        if (ui.view === 'league' && !showLeagueTab) ui.view = 'bracket';
+        if (ui.view === 'bracket' && !showBracketTab) ui.view = 'league';
+
+        el.btnViewLeague.classList.toggle('active', ui.view === 'league');
+        el.btnViewBracket.classList.toggle('active', ui.view === 'bracket');
+        el.btnViewStadium.classList.toggle('active', ui.view === 'stadium');
+
+        el.leagueView.classList.toggle('hidden', ui.view !== 'league');
+        el.bracketView.classList.toggle('hidden', ui.view !== 'bracket');
+        el.stadiumView.classList.toggle('hidden', ui.view !== 'stadium');
+        el.btnOpenTeamSettings.classList.toggle('hidden', ui.view !== 'stadium');
+        el.btnCleanBroadcast.classList.toggle('hidden', ui.view !== 'stadium');
+    }
+
+    /* ==========================================================================
+       VIEW 0: LEAGUE STANDINGS & GROUP STAGE RENDERER
+       ========================================================================== */
+    function buildStandingsTableHTML(rows, qualSpots = 2, isFullLeague = false, extraQualifiedNames = null) {
+        const bodyRows = rows.map((r, idx) => {
+            const pos = idx + 1;
+            let zoneClass = '';
+            if (isFullLeague) {
+                zoneClass = pos === 1 ? 'champ-zone' : '';
+            } else if (pos <= qualSpots) {
+                zoneClass = 'qual-zone';
+            } else if (pos === qualSpots + 1 && extraQualifiedNames && extraQualifiedNames.has(r.team.name)) {
+                zoneClass = 'extra-qual-zone';
+            }
+            const badge = r.team.badge
+                ? `<img class="standings-badge" src="${r.team.badge}" alt="" onerror="this.style.display='none'">`
+                : '';
+            const gdStr = r.gd > 0 ? `+${r.gd}` : `${r.gd}`;
+            const formPips = (r.form || []).length
+                ? `<div class="form-pips">${r.form.map((f) => `<span class="form-pip ${f}">${f}</span>`).join('')}</div>`
+                : `<span style="color:var(--ink-muted);">—</span>`;
+            return `
+                <tr class="${zoneClass}">
+                    <td>${pos}</td>
+                    <td>
+                        <div class="standings-club-cell">
+                            <span class="standings-color" style="background:${r.team.color};"></span>
+                            ${badge}
+                            <span class="standings-name">${r.team.name}</span>
+                        </div>
+                    </td>
+                    <td>${r.played}</td>
+                    <td>${r.won}</td>
+                    <td>${r.drawn}</td>
+                    <td>${r.lost}</td>
+                    <td>${r.gf}</td>
+                    <td>${r.ga}</td>
+                    <td>${gdStr}</td>
+                    <td class="standings-pts">${r.pts}</td>
+                    ${isFullLeague ? `<td>${formPips}</td>` : ''}
+                </tr>
+            `;
+        }).join('');
+
+        return `
+            <table class="standings-table">
+                <thead>
+                    <tr>
+                        <th style="width:32px;">#</th>
+                        <th class="col-club">KLUB</th>
+                        <th>M</th>
+                        <th>W</th>
+                        <th>D</th>
+                        <th>L</th>
+                        <th>GM</th>
+                        <th>GK</th>
+                        <th>SG</th>
+                        <th>PTS</th>
+                        ${isFullLeague ? '<th>FORM</th>' : ''}
+                    </tr>
+                </thead>
+                <tbody>${bodyRows}</tbody>
+            </table>
+        `;
+    }
+
+    function buildFixtureRow(m) {
+        const row = document.createElement('div');
+        const isLive = !m.completed && m.clock && m.clock.phase !== 'PRE';
+        row.className = 'fixture-row' + (m.completed ? ' is-done' : '') + (isLive ? ' is-live' : '');
+
+        const scoreText = (m.completed || isLive)
+            ? `${m.clock.scoreA} - ${m.clock.scoreB}`
+            : 'VS';
+        const ctaText = m.completed ? 'FT / LIHAT' : (isLive ? 'LIVE' : 'MAIN');
+
+        row.innerHTML = `
+            <div class="fixture-team">
+                <span class="standings-color" style="background:${m.teamA.color}; height:14px;"></span>
+                <span class="fixture-team-name">${m.teamA.abbr}</span>
+            </div>
+            <div class="fixture-score-pill">${scoreText}</div>
+            <div class="fixture-team away">
+                <span class="fixture-team-name">${m.teamB.abbr}</span>
+                <span class="standings-color" style="background:${m.teamB.color}; height:14px;"></span>
+            </div>
+            <div class="fixture-actions-cell">
+                <button type="button" class="fixture-quick-btn" title="Input skor akhir cepat">SKOR</button>
+                <span class="fixture-cta">${ctaText}</span>
+            </div>
+        `;
+
+        const quickBtn = row.querySelector('.fixture-quick-btn');
+        quickBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openQuickScoreModal(m);
+        });
+
+        row.addEventListener('click', () => {
+            openMatchRefInStadium({
+                scope: m.scope,
+                groupId: m.groupId || null,
+                matchId: m.id,
+            });
+        });
+        return row;
+    }
+
+    function renderLeagueOrGroups() {
+        const isUCL = tournament.theme === 'ucl';
+        el.leagueTournamentName.textContent = tournament.name;
+        el.leagueModePill.textContent = tournament.mode === 'league' ? 'LEAGUE TABLE' : `GROUP STAGE (${tournament.groupCount} GRUP)`;
+        el.leagueModePill.className = 'meta-pill ' + (isUCL ? 'accent-ucl' : 'accent-liga1');
+        el.leagueFormatPill.textContent = `${tournament.size} TEAMS • ${tournament.homeAwayLeague ? 'HOME & AWAY' : '1 PUTARAN'}`;
+        el.leagueDurationPill.textContent = `${tournament.halfMinutes} MIN / BABAK`;
+
+        // Champion banner (League mode)
+        const champ = tournament.mode === 'league' ? BE.getChampion(tournament) : null;
+        if (champ) {
+            const runner = BE.getRunnerUp(tournament);
+            el.leagueChampColor.style.backgroundColor = champ.color;
+            el.leagueChampName.textContent = `${champ.name} (${champ.abbr})`;
+            el.leagueChampSub.textContent = `RUNNER-UP: ${runner ? runner.name.toUpperCase() : '—'}`;
+            el.leagueChampionStrip.classList.add('visible');
+        } else {
+            el.leagueChampionStrip.classList.remove('visible');
+        }
+
+        // Advance to Knockout button (Group+Knockout mode)
+        el.btnAdvanceGroups.classList.toggle('hidden', tournament.mode !== 'group_knockout');
+        if (tournament.mode === 'group_knockout') {
+            const allDone = tournament.groups.every((g) => LE.areAllFixturesComplete(g.fixtures));
+            el.btnAdvanceGroups.textContent = tournament.groupsAdvanced
+                ? 'PERBARUI BAGAN GUGUR'
+                : (allDone ? 'LOLOSKAN KE FASE GUGUR' : 'SEED KE BRACKET SEKARANG');
+        }
+
+        el.leagueBody.innerHTML = '';
+
+        if (tournament.mode === 'league' && tournament.league) {
+            const split = document.createElement('div');
+            split.className = 'league-split';
+
+            // Left: Full Standings
+            const tableBlock = document.createElement('div');
+            tableBlock.className = 'panel-block';
+            const rows = LE.computeStandings(tournament.league.teams, tournament.league.fixtures);
+            const doneCount = tournament.league.fixtures.filter((f) => f.completed).length;
+            tableBlock.innerHTML = `
+                <div class="panel-block-head">
+                    <span class="panel-block-title">KLASEMEN SEMENTARA</span>
+                    <span class="panel-block-sub">${doneCount}/${tournament.league.fixtures.length} MATCH SELESAI</span>
+                </div>
+                ${buildStandingsTableHTML(rows, 1, true)}
+            `;
+            split.appendChild(tableBlock);
+
+            // Right: Matchday Fixtures (Paginated by Matchday for instant <2ms rendering even at 20 teams / 380 matches!)
+            const allFixtures = tournament.league.fixtures;
+            const maxMd = allFixtures.reduce((acc, f) => Math.max(acc, f.matchday), 1);
+            if (!ui.selectedLeagueMd || ui.selectedLeagueMd > maxMd) {
+                const nextUnplayed = allFixtures.find((f) => !f.completed);
+                ui.selectedLeagueMd = nextUnplayed ? nextUnplayed.matchday : 1;
+            }
+
+            const fixBlock = document.createElement('div');
+            fixBlock.className = 'panel-block';
+
+            const headDiv = document.createElement('div');
+            headDiv.className = 'panel-block-head';
+            headDiv.innerHTML = `<span class="panel-block-title">JADWAL PERTANDINGAN</span><span class="panel-block-sub">KLIK MATCH UNTUK MAIN</span>`;
+            fixBlock.appendChild(headDiv);
+
+            const mdBar = document.createElement('div');
+            mdBar.className = 'matchday-bar';
+
+            const prevBtn = document.createElement('button');
+            prevBtn.type = 'button';
+            prevBtn.className = 'tool-btn';
+            prevBtn.style.height = '28px';
+            prevBtn.textContent = '< PREV';
+            prevBtn.disabled = ui.selectedLeagueMd <= 1;
+            prevBtn.addEventListener('click', () => { ui.selectedLeagueMd = Math.max(1, ui.selectedLeagueMd - 1); renderLeagueOrGroups(); });
+
+            const mdSelect = document.createElement('select');
+            mdSelect.className = 'md-select';
+            for (let md = 1; md <= maxMd; md++) {
+                const opt = document.createElement('option');
+                opt.value = md;
+                opt.textContent = `PEKAN ${md} / ${maxMd}`;
+                if (md === ui.selectedLeagueMd) opt.selected = true;
+                mdSelect.appendChild(opt);
+            }
+            mdSelect.addEventListener('change', () => { ui.selectedLeagueMd = Number(mdSelect.value); renderLeagueOrGroups(); });
+
+            const nextBtn = document.createElement('button');
+            nextBtn.type = 'button';
+            nextBtn.className = 'tool-btn';
+            nextBtn.style.height = '28px';
+            nextBtn.textContent = 'NEXT >';
+            nextBtn.disabled = ui.selectedLeagueMd >= maxMd;
+            nextBtn.addEventListener('click', () => { ui.selectedLeagueMd = Math.min(maxMd, ui.selectedLeagueMd + 1); renderLeagueOrGroups(); });
+
+            mdBar.appendChild(prevBtn);
+            mdBar.appendChild(mdSelect);
+            mdBar.appendChild(nextBtn);
+            fixBlock.appendChild(mdBar);
+
+            const fixWrap = document.createElement('div');
+            fixWrap.className = 'fixtures-wrap';
+            allFixtures
+                .filter((m) => m.matchday === ui.selectedLeagueMd)
+                .forEach((m) => fixWrap.appendChild(buildFixtureRow(m)));
+            fixBlock.appendChild(fixWrap);
+            split.appendChild(fixBlock);
+            el.leagueBody.appendChild(split);
+            return;
+        }
+
+        // Group Stage Grid + Optional Best Runners-Up / Best 3rd-Place Ranking Table
+        const qPer = tournament.qualifyPerGroup || 2;
+        const bestExtra = tournament.bestExtraCount || 0;
+        const extraTable = bestExtra > 0 ? LE.computeBestExtraTable(tournament.groups, qPer) : [];
+        const extraQualNames = new Set(extraTable.slice(0, bestExtra).map((r) => r.team.name));
+
+        const qualDesc = qPer === 1
+            ? (bestExtra > 0 ? `POS 1 + ${bestExtra} RUNNER-UP TERBAIK` : 'POS 1 LOLOS')
+            : (bestExtra > 0 ? `TOP 2 + ${bestExtra} PERINGKAT 3 TERBAIK` : 'TOP 2 LOLOS');
+        el.leagueModePill.textContent = `${tournament.groupCount} GRUP • ${qualDesc}`;
+
+        const grid = document.createElement('div');
+        grid.className = 'groups-grid';
+
+        tournament.groups.forEach((g) => {
+            const block = document.createElement('div');
+            block.className = 'panel-block';
+            const rows = LE.computeStandings(g.teams, g.fixtures);
+            const done = g.fixtures.filter((f) => f.completed).length;
+            block.innerHTML = `
+                <div class="panel-block-head">
+                    <span class="panel-block-title">${g.name}</span>
+                    <span class="panel-block-sub">${qPer === 1 ? 'POS 1 LOLOS' : 'TOP 2 LOLOS'} • ${done}/${g.fixtures.length}</span>
+                </div>
+                ${buildStandingsTableHTML(rows, qPer, false, extraQualNames)}
+            `;
+
+            const fixWrap = document.createElement('div');
+            fixWrap.className = 'group-fixtures-wrap';
+            g.fixtures.forEach((m) => fixWrap.appendChild(buildFixtureRow(m)));
+            block.appendChild(fixWrap);
+            grid.appendChild(block);
+        });
+
+        el.leagueBody.appendChild(grid);
+
+        if (bestExtra > 0 && extraTable.length > 0) {
+            const extraBlock = document.createElement('div');
+            extraBlock.className = 'panel-block';
+            const titleText = qPer === 1 ? 'KLASEMEN RUNNER-UP TERBAIK' : 'KLASEMEN PERINGKAT 3 TERBAIK';
+            const bodyRows = extraTable.map((r, idx) => {
+                const pos = idx + 1;
+                const badge = r.team.badge
+                    ? `<img class="standings-badge" src="${r.team.badge}" alt="" onerror="this.style.display='none'">`
+                    : '';
+                const gdStr = r.gd > 0 ? `+${r.gd}` : `${r.gd}`;
+                return `
+                    <tr class="${pos <= bestExtra ? 'extra-qual-zone' : ''}">
+                        <td>${pos}</td>
+                        <td>
+                            <div class="standings-club-cell">
+                                <span class="standings-color" style="background:${r.team.color};"></span>
+                                ${badge}
+                                <span class="standings-name">${r.team.name}</span>
+                                <span class="group-tag-pill">GRP ${r.groupId}</span>
+                            </div>
+                        </td>
+                        <td>${r.played}</td>
+                        <td>${r.won}</td>
+                        <td>${r.drawn}</td>
+                        <td>${r.lost}</td>
+                        <td>${r.gf}</td>
+                        <td>${r.ga}</td>
+                        <td>${gdStr}</td>
+                        <td class="standings-pts">${r.pts}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            extraBlock.innerHTML = `
+                <div class="panel-block-head">
+                    <span class="panel-block-title">${titleText}</span>
+                    <span class="panel-block-sub" style="color:var(--l1-gold);">TOP ${bestExtra} LOLOS KE FASE GUGUR</span>
+                </div>
+                <table class="standings-table">
+                    <thead>
+                        <tr>
+                            <th style="width:32px;">#</th>
+                            <th class="col-club">KLUB</th>
+                            <th>M</th>
+                            <th>W</th>
+                            <th>D</th>
+                            <th>L</th>
+                            <th>GM</th>
+                            <th>GK</th>
+                            <th>SG</th>
+                            <th>PTS</th>
+                        </tr>
+                    </thead>
+                    <tbody>${bodyRows}</tbody>
+                </table>
+            `;
+            el.leagueBody.appendChild(extraBlock);
+        }
+    }
+
+    /* ==========================================================================
+       VIEW 1: TOURNAMENT BRACKET RENDERER + SVG CONNECTORS
+       ========================================================================== */
+    function buildMatchCard(match) {
+        const isBye = Boolean(match.isByeMatch);
+        const isSolo = Boolean(match.isSolo);
+        const isPlayable = Boolean(!isBye && !isSolo && match.teamA && match.teamB);
+        const isFinal = match.id === 'FINAL';
+        const isThird = match.id === 'THIRD';
+        const isActive = tournament.activeMatchRef
+            && tournament.activeMatchRef.scope === 'knockout'
+            && tournament.activeMatchRef.matchId === match.id
+            && isPlayable;
+
+        const isPenOnly = tournament.playMode === 'penalties';
+        const penA = SE.getScore(match.kicksA);
+        const penB = SE.getScore(match.kicksB);
+        const agg = BE.getTieAggregate(match);
+        const hasActivity = match.history.length > 0 || (match.clock && match.clock.phase !== 'PRE') || (match.twoLeg && match.leg1.completed);
+
+        let statusText = 'TBD';
+        let statusClass = 'tbd';
+        if (isSolo) {
+            statusText = match.teamA ? 'CHAMPION' : 'EMPTY';
+            statusClass = match.teamA ? 'done' : 'tbd';
+        } else if (isBye) {
+            statusText = match.teamA ? 'BYE' : 'OPEN';
+            statusClass = 'bye';
+        } else if (match.winner) {
+            statusText = match.history.length > 0 ? 'PEN FT' : 'FINAL';
+            statusClass = 'done';
+        } else if (hasActivity) {
+            statusText = match.twoLeg ? `LEG ${match.currentLeg}` : 'LIVE';
+            statusClass = 'live';
+        } else if (isPlayable) {
+            statusText = match.twoLeg ? '2 LEGS' : 'READY';
+            statusClass = 'ready';
+        }
+
+        const card = document.createElement('div');
+        card.dataset.matchId = match.id;
+        card.className = 'match-card'
+            + (isFinal ? ' is-final' : '')
+            + (isThird ? ' is-third' : '')
+            + (isBye ? ' is-bye-card' : '')
+            + (isPlayable && !ui.swapMode ? ' is-playable' : '')
+            + (isActive ? ' is-active-match' : '');
+
+        const head = document.createElement('div');
+        head.className = 'match-card-head';
+        head.innerHTML = `<span>${match.shortLabel}</span><span class="match-status ${statusClass}">${statusText}</span>`;
+        card.appendChild(head);
+
+        const cardHasBadge = Boolean((match.teamA && match.teamA.badge) || (match.teamB && match.teamB.badge));
+
+        const buildTeamRow = (team, side) => {
+            const row = document.createElement('div');
+            const isByeRow = (isBye || isSolo) && side === 'B';
+            if (isByeRow) {
+                row.className = 'match-team-row is-bye-row';
+                row.innerHTML = `
+                    <div class="match-color-bar"></div>
+                    ${cardHasBadge ? '<div class="match-team-badge-slot"></div>' : ''}
+                    <div class="match-team-abbr">${isSolo ? 'SOLO' : 'BYE'}</div>
+                    <div class="match-team-name">${isSolo ? '1 TIM TUNGGAL' : 'LOLOS OTOMATIS'}</div>
+                    <div class="match-team-score">—</div>
+                `;
+                return row;
+            }
+
+            const isWin = match.winner === side;
+            const isLose = match.winner && match.winner !== side;
+            const isRoundZero = match.roundIndex === 0 && tournament.mode === 'knockout';
+            const isEmptySlot = isRoundZero && !team;
+            const canSwap = ui.swapMode && isRoundZero && Boolean(team);
+            const isSelected = ui.swapFirstSlot
+                && ui.swapFirstSlot.matchId === match.id
+                && ui.swapFirstSlot.side === side;
+
+            row.className = 'match-team-row'
+                + (!team && !isRoundZero ? ' is-tbd' : '')
+                + (isEmptySlot ? ' is-empty-slot' : '')
+                + (isWin ? ' is-winner' : '')
+                + (isLose ? ' is-loser' : '')
+                + (canSwap ? ' swap-selectable' : '')
+                + (isSelected ? ' swap-selected' : '');
+
+            const color = team ? team.color : 'rgba(255,255,255,0.1)';
+            const abbr = team ? team.abbr : (isRoundZero ? '+' : 'TBD');
+            const name = team ? team.name : (isRoundZero ? 'PILIH TIM DARI DATABASE' : 'Menunggu pemenang');
+
+            let scoreStr = '—';
+            if (isBye) scoreStr = team ? 'BYE' : '—';
+            else if (!isSolo && (hasActivity || match.winner)) {
+                if (isPenOnly) {
+                    scoreStr = side === 'A' ? penA : penB;
+                } else {
+                    const gScore = side === 'A' ? agg.aggA : agg.aggB;
+                    const pScore = side === 'A' ? penA : penB;
+                    scoreStr = match.history.length > 0 ? `${gScore}(${pScore})` : `${gScore}`;
+                }
+            }
+
+            let badgeHtml = '';
+            if (cardHasBadge) {
+                if (team && team.badge) {
+                    badgeHtml = `<div class="match-team-badge-slot"><img class="match-team-badge" src="${team.badge}" alt="" onerror="this.outerHTML='<span class=\\'match-team-shield\\' style=\\'background:${color}\\'>${abbr[0]}</span>'"></div>`;
+                } else if (team) {
+                    badgeHtml = `<div class="match-team-badge-slot"><span class="match-team-shield" style="background:${color};">${abbr[0]}</span></div>`;
+                } else {
+                    badgeHtml = `<div class="match-team-badge-slot"></div>`;
+                }
+            }
+
+            row.innerHTML = `
+                <div class="match-color-bar" style="background-color:${color};"></div>
+                ${badgeHtml}
+                <div class="match-team-abbr">${abbr}</div>
+                <div class="match-team-name">${name}</div>
+                ${isRoundZero && team && !ui.swapMode ? `<button type="button" class="slot-edit-btn" title="Ganti tim dari database"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>` : ''}
+                <div class="match-team-score" style="${String(scoreStr).length > 2 ? 'font-size:13px; width:44px;' : ''}">${scoreStr}</div>
+            `;
+
+            if (canSwap) {
+                row.addEventListener('click', (e) => { e.stopPropagation(); handleSwapClick(match.id, side); });
+            } else if (isEmptySlot) {
+                row.addEventListener('click', (e) => { e.stopPropagation(); openTeamPicker(match.id, side); });
+            } else if (isRoundZero && team && !ui.swapMode) {
+                const editBtn = row.querySelector('.slot-edit-btn');
+                if (editBtn) editBtn.addEventListener('click', (e) => { e.stopPropagation(); openTeamPicker(match.id, side); });
+            }
+            return row;
+        };
+
+        card.appendChild(buildTeamRow(match.teamA, 'A'));
+        card.appendChild(buildTeamRow(match.teamB, 'B'));
+
+        const foot = document.createElement('div');
+        foot.className = 'match-card-foot';
+        if (ui.swapMode && match.roundIndex === 0 && tournament.mode === 'knockout') {
+            foot.innerHTML = `<span>BABAK AWAL</span><span style="color:var(--l1-gold);">KLIK TIM UNTUK TUKAR</span>`;
+        } else if (isSolo) {
+            foot.innerHTML = `<span>MODE 1 TIM</span><span>${match.teamA ? 'JUARA TUNGGAL' : 'PILIH TIM'}</span>`;
+        } else if (isBye) {
+            foot.innerHTML = `<span>SLOT BYE</span><span style="color:var(--l1-gold);">${match.teamA ? 'LOLOS OTOMATIS' : 'ISI TIM UNTUK BYE'}</span>`;
+        } else if (match.winner) {
+            foot.innerHTML = `<span>${match.twoLeg ? `AGG ${agg.aggA}-${agg.aggB}` : 'SELESAI'}</span><span class="match-play-cta">LIHAT / ULANGI</span>`;
+        } else if (hasActivity) {
+            foot.innerHTML = `<span>${match.twoLeg ? `LEG ${match.currentLeg} • AGG ${agg.aggA}-${agg.aggB}` : 'BERLANGSUNG'}</span><span class="match-play-cta">LANJUTKAN LIVE</span>`;
+        } else if (isPlayable) {
+            foot.innerHTML = `<span>${match.twoLeg ? 'HOME & AWAY' : 'SIAP TANDING'}</span><span class="match-play-cta">MAIN DI STADION</span>`;
+        } else {
+            foot.innerHTML = `<span>BELUM LENGKAP</span><span>—</span>`;
+        }
+        card.appendChild(foot);
+
+        if (isPlayable && !ui.swapMode) {
+            card.addEventListener('click', () => openMatchRefInStadium({ scope: 'knockout', matchId: match.id }));
+        }
+        return card;
+    }
+
+    function buildRoundColumn(title, countText, matchIds, isCenter = false) {
+        const col = document.createElement('div');
+        col.className = 'bracket-round-col' + (isCenter ? ' is-center' : '');
+        const head = document.createElement('div');
+        head.className = 'round-col-head';
+        head.innerHTML = `<span class="round-col-title">${title}</span><span class="round-col-count">${countText}</span>`;
+        col.appendChild(head);
+
+        const body = document.createElement('div');
+        body.className = isCenter ? 'center-stack' : 'round-matches';
+        matchIds.forEach((id) => {
+            if (tournament.matches[id]) body.appendChild(buildMatchCard(tournament.matches[id]));
+        });
+        col.appendChild(body);
+        return col;
+    }
+
+    function renderBracket() {
+        const isUCL = tournament.theme === 'ucl';
+        const isPureKO = tournament.mode === 'knockout';
+        el.bracketTournamentName.textContent = tournament.name;
+        el.bracketThemePill.textContent = isUCL ? 'UCL BROADCAST' : 'LIGA 1 BROADCAST';
+        el.bracketThemePill.className = 'meta-pill ' + (isUCL ? 'accent-ucl' : 'accent-liga1');
+
+        const koCount = isPureKO ? tournament.size : tournament.capacity;
+        const byeText = tournament.byeCount > 0 ? ` • ${tournament.byeCount} BYE` : '';
+        el.bracketSizePill.textContent = `${koCount} ${koCount === 1 ? 'TEAM' : 'TEAMS'}${byeText}`;
+        el.bracketKicksPill.textContent = tournament.playMode === 'penalties'
+            ? `${tournament.regularKicks} PENALTIES`
+            : `${tournament.halfMinutes}M/HALF${tournament.twoLegKnockout ? ' • 2 LEG' : ''}`;
+        el.bracketThirdPill.classList.toggle('hidden', !tournament.includeThirdPlace);
+
+        // Quick size stepper & empty bracket only for pure Knockout mode
+        el.btnQuickSizeMinus.parentElement.classList.toggle('hidden', !isPureKO);
+        el.btnEmptyBracket.classList.toggle('hidden', !isPureKO);
+        el.btnToggleSwap.classList.toggle('hidden', !isPureKO);
+        el.btnShuffleBracket.classList.toggle('hidden', !isPureKO);
+
+        if (isPureKO) {
+            el.quickSizeDisplay.textContent = `${tournament.size} TIM`;
+            el.btnQuickSizeMinus.disabled = tournament.size <= 1;
+            el.btnQuickSizePlus.disabled = tournament.size >= 20;
+            const emptySlots = BE.countEmptyRoundZeroSlots(tournament);
+            el.btnAutoFill.classList.toggle('hidden', emptySlots === 0);
+            if (emptySlots > 0) el.btnAutoFill.querySelector('span').textContent = `AUTO-FILL (${emptySlots})`;
+        } else {
+            el.btnAutoFill.classList.add('hidden');
+        }
+
+        el.btnToggleSwap.classList.toggle('active-mode', ui.swapMode);
+        el.swapBtnLabel.textContent = ui.swapMode ? 'SELESAI TUKAR' : 'TUKAR POSISI';
+        el.swapNotice.classList.toggle('visible', ui.swapMode);
+        if (ui.swapFirstSlot) {
+            const m = tournament.matches[ui.swapFirstSlot.matchId];
+            const t = ui.swapFirstSlot.side === 'A' ? m.teamA : m.teamB;
+            el.swapNoticeText.textContent = `TERPILIH: ${t.name.toUpperCase()} (${t.abbr}) — KLIK TIM LAIN DI BABAK AWAL UNTUK MENUKAR POSISI`;
+        } else {
+            el.swapNoticeText.textContent = 'MODE TUKAR POSISI AKTIF — KLIK TIM PERTAMA DI BABAK AWAL, LALU KLIK TIM TUJUAN';
+        }
+
+        const champ = BE.getChampion(tournament);
+        if (champ) {
+            const runnerUp = BE.getRunnerUp(tournament);
+            const third = BE.getThirdPlaceWinner(tournament);
+            el.championColorBar.style.backgroundColor = champ.color;
+            el.championName.textContent = `${champ.name} (${champ.abbr})`;
+            let sub = `RUNNER-UP: ${runnerUp ? runnerUp.name.toUpperCase() : '—'}`;
+            if (tournament.includeThirdPlace && third) sub += ` // JUARA 3: ${third.name.toUpperCase()}`;
+            el.championPodiumSub.textContent = sub;
+            el.championStrip.classList.add('visible');
+        } else {
+            el.championStrip.classList.remove('visible');
+        }
+
+        el.bracketTree.innerHTML = '';
+        const rounds = tournament.rounds;
+        const capacity = tournament.capacity || BE.getBracketCapacity(tournament.size);
+        const centerIds = tournament.includeThirdPlace ? ['FINAL', 'THIRD'] : ['FINAL'];
+
+        if (capacity >= 16) {
+            el.bracketTree.classList.add('is-split');
+            const leftRounds = rounds.slice(0, rounds.length - 1);
+            leftRounds.forEach((r) => {
+                const half = r.matchIds.length / 2;
+                el.bracketTree.appendChild(buildRoundColumn(r.name, `${half}M`, r.matchIds.slice(0, half)));
+            });
+            el.bracketTree.appendChild(buildRoundColumn(
+                tournament.includeThirdPlace ? 'FINAL & 3RD PLACE' : 'FINAL', 'DECIDER', centerIds, true
+            ));
+            for (let i = leftRounds.length - 1; i >= 0; i--) {
+                const r = leftRounds[i];
+                const half = r.matchIds.length / 2;
+                el.bracketTree.appendChild(buildRoundColumn(r.name, `${half}M`, r.matchIds.slice(half)));
+            }
+        } else {
+            el.bracketTree.classList.remove('is-split');
+            for (let i = 0; i < rounds.length - 1; i++) {
+                const r = rounds[i];
+                el.bracketTree.appendChild(buildRoundColumn(r.name, `${r.matchIds.length}M`, r.matchIds));
+            }
+            el.bracketTree.appendChild(buildRoundColumn(
+                capacity === 1 ? 'SOLO SHOWCASE' : (tournament.includeThirdPlace ? 'FINAL & 3RD PLACE' : 'FINAL'),
+                capacity === 1 ? '1 TIM' : 'DECIDER',
+                centerIds,
+                true
+            ));
+        }
+
+        requestAnimationFrame(drawBracketConnectors);
+    }
+
+    function drawBracketConnectors() {
+        if (ui.view !== 'bracket') return;
+        const tree = el.bracketTree;
+        const oldSvg = tree.querySelector('.bracket-connectors');
+        if (oldSvg) oldSvg.remove();
+
+        const treeRect = tree.getBoundingClientRect();
+        if (treeRect.width === 0 || treeRect.height === 0) return;
+
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('class', 'bracket-connectors');
+        svg.setAttribute('width', Math.ceil(tree.scrollWidth));
+        svg.setAttribute('height', Math.ceil(tree.scrollHeight));
+        svg.setAttribute('viewBox', `0 0 ${Math.ceil(tree.scrollWidth)} ${Math.ceil(tree.scrollHeight)}`);
+
+        const themeClass = tournament.theme === 'liga1' ? ' theme-liga1' : '';
+        const junctions = new Map();
+
+        Object.values(tournament.matches).forEach((m) => {
+            if (!m.nextMatchId) return;
+            const srcEl = tree.querySelector(`[data-match-id="${m.id}"]`);
+            const dstEl = tree.querySelector(`[data-match-id="${m.nextMatchId}"]`);
+            if (!srcEl || !dstEl) return;
+
+            const sRect = srcEl.getBoundingClientRect();
+            const dRect = dstEl.getBoundingClientRect();
+            const isLeftToRight = (sRect.left + sRect.width / 2) < (dRect.left + dRect.width / 2);
+
+            const x1 = isLeftToRight ? (sRect.right - treeRect.left) : (sRect.left - treeRect.left);
+            const y1 = sRect.top - treeRect.top + sRect.height / 2;
+            const x2 = isLeftToRight ? (dRect.left - treeRect.left) : (dRect.right - treeRect.left);
+            const y2 = dRect.top - treeRect.top + dRect.height / 2;
+            const midX = (x1 + x2) / 2;
+
+            const isAdvanced = Boolean(m.winner);
+            const path = document.createElementNS(ns, 'path');
+            path.setAttribute('d', `M ${x1} ${y1} H ${midX} V ${y2} H ${x2}`);
+            path.setAttribute('class', `bracket-connector-line${themeClass}${isAdvanced ? ' is-advanced' : ''}`);
+            svg.appendChild(path);
+
+            const jKey = `${Math.round(midX)}_${Math.round(y2)}`;
+            const prev = junctions.get(jKey);
+            junctions.set(jKey, { x: midX, y: y2, advanced: Boolean((prev && prev.advanced) || isAdvanced) });
+        });
+
+        junctions.forEach(({ x, y, advanced }) => {
+            const dot = document.createElementNS(ns, 'circle');
+            dot.setAttribute('cx', x);
+            dot.setAttribute('cy', y);
+            dot.setAttribute('r', advanced ? '3.5' : '2.8');
+            dot.setAttribute('class', `bracket-connector-node${themeClass}${advanced ? ' is-advanced' : ''}`);
+            svg.appendChild(dot);
+        });
+
+        tree.insertBefore(svg, tree.firstChild);
+    }
+
+    function handleSwapClick(matchId, side) {
+        if (!ui.swapFirstSlot) {
+            ui.swapFirstSlot = { matchId, side };
+            renderBracket();
+            return;
+        }
+        if (ui.swapFirstSlot.matchId === matchId && ui.swapFirstSlot.side === side) {
+            ui.swapFirstSlot = null;
+            renderBracket();
+            return;
+        }
+        BE.swapRoundZeroTeams(tournament, ui.swapFirstSlot, { matchId, side });
+        ui.swapFirstSlot = null;
+        BE.saveTournament(tournament);
+        renderAll();
+    }
+
+    /* ==========================================================================
+       VIEW 2: STADIUM LIVE (BOTH NORMAL MATCH MODE & PENALTY SHOOTOUT MODE)
+       ========================================================================== */
+    function triggerStageReaction(scored, subText, mainText = null) {
+        el.stadiumFlash.className = 'stadium-flash';
+        el.stadiumStage.classList.remove('is-goal-surge', 'is-miss-shake');
+        void el.stadiumFlash.offsetWidth;
+        el.stadiumFlash.classList.add(scored ? 'flash-goal' : 'flash-miss');
+        el.stadiumStage.classList.add(scored ? 'is-goal-surge' : 'is-miss-shake');
+
+        el.pitchCallout.className = 'pitch-callout ' + (scored ? 'is-goal' : 'is-miss');
+        el.calloutMain.textContent = mainText || (scored ? 'GOAL' : 'MISSED');
+        el.calloutSub.textContent = subText;
+        requestAnimationFrame(() => el.pitchCallout.classList.add('show'));
+
+        clearTimeout(ui.calloutTimer);
+        ui.calloutTimer = setTimeout(() => {
+            el.pitchCallout.classList.remove('show');
+            el.stadiumStage.classList.remove('is-goal-surge', 'is-miss-shake');
+        }, 1250);
+    }
+
+    function renderBadgeSlot(wrapEl, team, hasAnyBadge) {
+        if (!hasAnyBadge) {
+            wrapEl.classList.add('empty');
+            wrapEl.innerHTML = '';
+            return;
+        }
+        wrapEl.classList.remove('empty');
+        if (team.badge) {
+            wrapEl.innerHTML = `<img class="ucl-badge-img" src="${team.badge}" alt="" onerror="this.outerHTML='<span class=\\'ucl-badge-fallback\\' style=\\'background:${team.color}\\'>${team.abbr[0]}</span>'">`;
+        } else {
+            wrapEl.innerHTML = `<span class="ucl-badge-fallback" style="background:${team.color};">${team.abbr[0]}</span>`;
+        }
+    }
+
+    function updateLEDFascia(match, inPenalties, stakes, isSuddenDeath) {
+        const comp = tournament.name.toUpperCase();
+        const agg = BE.getTieAggregate(match);
+        const legTag = match.twoLeg ? ` (LEG ${match.currentLeg})` : '';
+        let items = [];
+
+        el.ledFascia.classList.remove('tension-high', 'celebration');
+
+        if (match.completed) {
+            el.ledFascia.classList.add('celebration');
+            const winText = match.winner === 'DRAW'
+                ? `FULL TIME DRAW ${match.clock.scoreA}-${match.clock.scoreB}`
+                : `${(match.winner === 'A' ? match.teamA : match.teamB).name.toUpperCase()} WINS ${match.label}`;
+            items = ['FULL TIME', winText, `${match.teamA.abbr} vs ${match.teamB.abbr}`, comp];
+        } else if (inPenalties && (stakes || isSuddenDeath)) {
+            el.ledFascia.classList.add('tension-high');
+            items = [
+                stakes ? stakes.label : 'SUDDEN DEATH',
+                `${match.label} // PENALTY SHOOTOUT`,
+                `${match.teamA.abbr} ${SE.getScore(match.kicksA)} - ${SE.getScore(match.kicksB)} ${match.teamB.abbr}`,
+                comp,
+            ];
+        } else if (!inPenalties) {
+            const clk = ME.formatBroadcastClock(match.clock);
+            items = [
+                comp,
+                `${match.label}${legTag} // ${ME.getPhaseFullLabel(match.clock.phase)} ${clk}`,
+                `${match.teamA.name.toUpperCase()} ${match.clock.scoreA} - ${match.clock.scoreB} ${match.teamB.name.toUpperCase()}`,
+                match.twoLeg ? `AGGREGATE ${agg.aggA} - ${agg.aggB}` : 'LIVE STADIUM FEED',
+            ];
+        } else {
+            items = [comp, `${match.label} // PENALTY SHOOTOUT`, `${match.teamA.name.toUpperCase()} VS ${match.teamB.name.toUpperCase()}`, 'LIVE STADIUM FEED'];
+        }
+
+        const chunk = items.map((txt) => `<span>${txt}</span><span class="led-accent">//</span>`).join('');
+        el.ledTrack.innerHTML = chunk + chunk;
+    }
+
+    function renderStadium() {
+        const match = getActiveMatch();
+        if (!match || !match.teamA || !match.teamB) return;
+
+        const isUCL = tournament.theme === 'ucl';
+        const inPen = isPenaltyPhaseActive(match);
+        const regKicks = tournament.regularKicks || 5;
+        const agg = BE.getTieAggregate(match);
+        const hasAnyBadge = Boolean(match.teamA.badge || match.teamB.badge);
+
+        el.controlAccentBar.className = 'zone-title-bar' + (isUCL ? '' : ' liga1');
+        el.deskBackBtnLabel.textContent = match.scope === 'knockout' ? 'KE BRACKET' : (tournament.mode === 'league' ? 'KE KLASEMEN' : 'KE FASE GRUP');
+        el.btnBackToBracket.textContent = match.scope === 'knockout' ? 'Lanjut ke Bracket' : (tournament.mode === 'league' ? 'Kembali ke Klasemen' : 'Kembali ke Fase Grup');
+
+        // Toggle Match vs Penalty UI panes
+        el.matchControlsPane.classList.toggle('hidden', inPen);
+        el.penaltyControlsPane.classList.toggle('hidden', !inPen);
+        el.firstKickerGroup.classList.toggle('hidden', !inPen);
+
+        el.uclMatchContainer.classList.toggle('hidden', !(isUCL && !inPen));
+        el.uclLayoutContainer.classList.toggle('hidden', !(isUCL && inPen));
+        el.liga1LayoutContainer.classList.toggle('hidden', isUCL);
+
+        // Liga 1 shared info
+        el.colorBarA.style.backgroundColor = match.teamA.color;
+        el.colorBarB.style.backgroundColor = match.teamB.color;
+        el.abbrBadgeA.innerHTML = match.teamA.badge
+            ? `<img class="l1-badge-img" src="${match.teamA.badge}" alt="${match.teamA.abbr}" onerror="this.parentNode.textContent='${match.teamA.abbr}'">`
+            : match.teamA.abbr;
+        el.abbrBadgeB.innerHTML = match.teamB.badge
+            ? `<img class="l1-badge-img" src="${match.teamB.badge}" alt="${match.teamB.abbr}" onerror="this.parentNode.textContent='${match.teamB.abbr}'">`
+            : match.teamB.abbr;
+        el.displayNameA.textContent = match.teamA.name;
+        el.displayNameB.textContent = match.teamB.name;
+        el.ledgerHeadA.textContent = match.teamA.abbr;
+        el.ledgerHeadB.textContent = match.teamB.abbr;
+
+        if (!inPen) {
+            renderStadiumMatchMode(match, isUCL, agg, hasAnyBadge);
+        } else {
+            renderStadiumPenaltyMode(match, isUCL, regKicks, hasAnyBadge);
+        }
+
+        // Victory / Full-Time Takeover Banner
+        if (match.completed && !ui.victoryDismissed) {
+            const isDraw = match.winner === 'DRAW';
+            const winTeam = match.winner === 'A' ? match.teamA : match.teamB;
+            el.victoryKicker.textContent = match.id === 'FINAL'
+                ? `${tournament.name.toUpperCase()} // TOURNAMENT CHAMPION`
+                : `FULL TIME // ${match.label}`;
+            el.winnerTeamTitle.textContent = isDraw
+                ? 'FULL TIME DRAW'
+                : (match.id === 'FINAL' ? `${winTeam.name.toUpperCase()} CHAMPIONS` : `${winTeam.name.toUpperCase()} WINS`);
+            el.winnerReason.textContent = match.winReason || 'Pertandingan selesai';
+            el.finalAbbrA.textContent = match.teamA.abbr;
+            el.finalAbbrB.textContent = match.teamB.abbr;
+            el.finalScoreA.textContent = inPen ? SE.getScore(match.kicksA) : agg.aggA;
+            el.finalScoreB.textContent = inPen ? SE.getScore(match.kicksB) : agg.aggB;
+            el.victoryBanner.classList.add('visible');
+        } else {
+            el.victoryBanner.classList.remove('visible');
+        }
+    }
+
+    function renderStadiumMatchMode(match, isUCL, agg, hasAnyBadge) {
+        const clk = match.clock;
+        const bcClock = ME.formatBroadcastClock(clk);
+        const realRem = ME.formatRealCountdown(clk);
+        const phaseShort = ME.getPhaseBadgeText(clk.phase);
+        const phaseFull = ME.getPhaseFullLabel(clk.phase);
+        const legSuffix = match.twoLeg ? ` // LEG ${match.currentLeg}` : '';
+        const isPlayablePhase = ME.isClockPlayablePhase(clk.phase);
+        const isWaitingDecider = clk.phase === 'FT_DECIDE';
+        const isFinished = Boolean(match.completed);
+
+        document.documentElement.style.setProperty('--active-team-color', match.teamA.color);
+        audio.setTension(clk.phase === 'ET1' || clk.phase === 'ET2');
+        updateLEDFascia(match, false, null, false);
+        el.stakesBanner.className = 'stakes-banner';
+
+        // UCL Live Match Scorebug (with Red Cards + Added Time badge)
+        el.uclClockPhase.textContent = phaseShort;
+        el.uclClockTime.textContent = bcClock;
+        el.uclMatchColorA.style.backgroundColor = match.teamA.color;
+        el.uclMatchColorB.style.backgroundColor = match.teamB.color;
+        renderBadgeSlot(el.uclMatchBadgeWrapA, match.teamA, hasAnyBadge);
+        renderBadgeSlot(el.uclMatchBadgeWrapB, match.teamB, hasAnyBadge);
+        el.uclMatchAbbrA.textContent = match.teamA.abbr;
+        el.uclMatchAbbrB.textContent = match.teamB.abbr;
+        el.uclRedCardsA.innerHTML = '<span class="red-card-pip"></span>'.repeat(Math.min(4, clk.redCardsA || 0));
+        el.uclRedCardsB.innerHTML = '<span class="red-card-pip"></span>'.repeat(Math.min(4, clk.redCardsB || 0));
+        el.uclMatchScoreA.textContent = clk.scoreA;
+        el.uclMatchScoreB.textContent = clk.scoreB;
+        el.uclMatchLabel.textContent = `${match.shortLabel}${legSuffix}`;
+        const hasAdded = (clk.addedMinutes || 0) > 0 && ME.isClockPlayablePhase(clk.phase);
+        el.uclAddedBadge.classList.toggle('hidden', !hasAdded);
+        if (hasAdded) el.uclAddedBadge.textContent = `+${clk.addedMinutes}'`;
+        el.uclMatchAgg.classList.toggle('hidden', !match.twoLeg);
+        if (match.twoLeg) el.uclMatchAgg.innerHTML = `AGG <strong>${agg.aggA} - ${agg.aggB}</strong>`;
+
+        // Update +TIME chips & Red Card button labels
+        document.querySelectorAll('.added-chip').forEach((btn) => {
+            const addVal = Number(btn.dataset.add);
+            btn.classList.toggle('is-added-active', (clk.addedMinutes || 0) === addVal);
+            btn.disabled = isFinished || !ME.isClockPlayablePhase(clk.phase);
+        });
+        el.btnRedCardA.textContent = `+RED ${match.teamA.abbr}${(clk.redCardsA || 0) > 0 ? ` (${clk.redCardsA})` : ''}`;
+        el.btnRedCardB.textContent = `+RED ${match.teamB.abbr}${(clk.redCardsB || 0) > 0 ? ` (${clk.redCardsB})` : ''}`;
+        el.btnRedCardA.disabled = isFinished;
+        el.btnRedCardB.disabled = isFinished;
+
+        // Liga 1 Live Match Bar
+        el.l1MatchTag.innerHTML = `LIGA <span>1</span> // ${match.shortLabel}${legSuffix}`;
+        el.roundBadge.textContent = `${phaseShort} ${bcClock}`;
+        el.roundBadge.className = 'l1-round-tag' + (clk.phase === 'FT' ? ' is-ft' : (clk.phase === 'ET1' || clk.phase === 'ET2' ? ' is-sd' : ''));
+        el.ligaTurnBanner.innerHTML = match.twoLeg
+            ? `AGREGAT: <strong>${match.teamA.abbr} ${agg.aggA} - ${agg.aggB} ${match.teamB.abbr}</strong>`
+            : `DURASI: <strong>${clk.halfMinutes} MENIT / BABAK</strong> (SKALA 90')`;
+        el.l1CenterLabel.textContent = phaseFull;
+        el.scoreA.textContent = clk.scoreA;
+        el.scoreB.textContent = clk.scoreB;
+        el.scoreAMobile.textContent = clk.scoreA;
+        el.scoreBMobile.textContent = clk.scoreB;
+        el.activeIndicatorA.classList.remove('active');
+        el.activeIndicatorB.classList.remove('active');
+        el.slotsA.innerHTML = formatGoalSummaryHTML(clk.goals, 'A');
+        el.slotsB.innerHTML = formatGoalSummaryHTML(clk.goals, 'B');
+
+        // Operator Desk
+        el.deskMatchLabel.textContent = `LIVE MATCH DESK // ${match.shortLabel}${legSuffix}`;
+        el.upNextReadout.innerHTML = `${phaseFull} — <strong>${bcClock}</strong>`;
+        el.deskFootballClock.textContent = bcClock;
+        el.deskPhaseLabel.textContent = phaseFull;
+        el.deskRealCountdown.textContent = realRem;
+
+        // Play/Pause button state
+        el.btnToggleClock.disabled = isFinished || isWaitingDecider;
+        el.btnToggleClock.classList.toggle('play-active', ui.clockRunning);
+        if (clk.phase === 'PRE') el.btnToggleClock.textContent = 'KICK OFF 1ST';
+        else if (clk.phase === 'HT') el.btnToggleClock.textContent = 'MULAI BABAK 2';
+        else if (clk.phase === 'ET_HT') el.btnToggleClock.textContent = 'MULAI ET 2';
+        else el.btnToggleClock.textContent = ui.clockRunning ? 'PAUSE' : 'RESUME';
+
+        // Next Phase / Finish Half button
+        el.btnNextPhase.disabled = isFinished || isWaitingDecider || clk.phase === 'PRE';
+        if (clk.phase === '1ST') el.btnNextPhase.textContent = 'AKHIRI BABAK 1 (HT)';
+        else if (clk.phase === 'HT') el.btnNextPhase.textContent = 'MULAI BABAK 2';
+        else if (clk.phase === '2ND') el.btnNextPhase.textContent = match.twoLeg && match.currentLeg === 1 ? 'SELESAI LEG 1' : 'FULL TIME (90\')';
+        else if (clk.phase === 'ET1') el.btnNextPhase.textContent = 'AKHIRI ET 1';
+        else if (clk.phase === 'ET_HT') el.btnNextPhase.textContent = 'MULAI ET 2';
+        else if (clk.phase === 'ET2') el.btnNextPhase.textContent = 'FULL TIME (120\')';
+        else el.btnNextPhase.textContent = 'SELESAIKAN BABAK';
+
+        // Decider bar (when knockout/Leg 2 ends tied!)
+        el.matchDeciderBar.classList.toggle('visible', isWaitingDecider);
+        if (isWaitingDecider) {
+            const alreadyPlayedET = clk.goals.some((g) => g.phase === 'ET1' || g.phase === 'ET2') || el.btnNextPhase.dataset.afterEt === '1';
+            const canET = tournament.allowExtraTime && !alreadyPlayedET;
+            el.btnStartET.classList.toggle('hidden', !canET);
+            el.matchDeciderText.textContent = canET
+                ? 'SKOR IMBANG — PILIH EXTRA TIME ATAU LANGSUNG ADU PENALTI'
+                : 'SKOR MASIH IMBANG SETELAH ET — LANJUT KE ADU PENALTI!';
+        }
+
+        // Goal trigger buttons
+        const canScore = !isFinished && !isWaitingDecider && (isPlayablePhase || clk.phase === 'PRE');
+        el.btnMatchGoalA.disabled = !canScore;
+        el.btnMatchGoalB.disabled = !canScore;
+        el.btnMatchGoalA.style.borderLeftColor = match.teamA.color;
+        el.btnMatchGoalB.style.borderLeftColor = match.teamB.color;
+        el.btnMatchGoalALabel.textContent = `+ GOL ${match.teamA.abbr}`;
+        el.btnMatchGoalBLabel.textContent = `+ GOL ${match.teamB.abbr}`;
+
+        el.btnUndo.disabled = clk.goals.length === 0 || isFinished;
+        el.btnResetMatch.disabled = clk.phase === 'PRE' && clk.goals.length === 0 && !(match.twoLeg && match.leg1.completed);
+
+        // Goal Timeline Ledger
+        el.ledgerTitle.textContent = 'MATCH GOAL TIMELINE';
+        el.historyCount.textContent = `${clk.goals.length} ${clk.goals.length === 1 ? 'GOAL' : 'GOALS'}`;
+        renderGoalLedger(match);
+    }
+
+    function formatGoalSummaryHTML(goals, side) {
+        const list = goals.filter((g) => g.team === side);
+        if (!list.length) return `<span style="font-family:var(--font-mono); font-size:10px; color:var(--ink-muted);">BELUM ADA GOL</span>`;
+        return list.map((g) => {
+            const minTxt = ME.formatGoalMinute(g);
+            const who = g.scorer ? `${g.scorer} ` : '';
+            return `<span style="font-family:var(--font-mono); font-size:11px; color:#5ef296; font-weight:700;">${who}${minTxt}</span>`;
+        }).join('<span style="color:var(--ink-muted);">, </span>');
+    }
+
+    function renderGoalLedger(match) {
+        const goals = match.clock.goals;
+        if (!goals.length) {
+            el.ledgerBody.innerHTML = `<tr><td colspan="3" class="ledger-empty">BELUM ADA GOL — MULAI TIMER LALU TEKAN +GOL (A / D)</td></tr>`;
+            return;
+        }
+        el.ledgerBody.innerHTML = [...goals].reverse().map((g) => {
+            const isET = g.phase === 'ET1' || g.phase === 'ET2';
+            const minTxt = ME.formatGoalMinute(g);
+            const label = g.scorer ? `${g.scorer} ${minTxt}` : `GOAL ${minTxt}`;
+            const cellA = g.team === 'A' ? `<span class="ledger-mark goal">${label}</span>` : `<span class="ledger-mark pending">—</span>`;
+            const cellB = g.team === 'B' ? `<span class="ledger-mark goal">${label}</span>` : `<span class="ledger-mark pending">—</span>`;
+            return `
+                <tr class="${isET ? 'is-sd' : ''}">
+                    <td class="ledger-round">${g.phase}</td>
+                    <td>${cellA}</td>
+                    <td>${cellB}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    function renderStadiumPenaltyMode(match, isUCL, regKicks, hasAnyBadge) {
+        const scoreA = SE.getScore(match.kicksA);
+        const scoreB = SE.getScore(match.kicksB);
+        const totalKicks = match.history.length;
+        const currentTurn = SE.getCurrentTurn(match);
+        const isSuddenDeath = (match.kicksA.length >= regKicks && match.kicksB.length >= regKicks && !match.winner)
+            || Math.max(match.kicksA.length, match.kicksB.length) > regKicks;
+        const stakes = SE.getCurrentStakes(match, regKicks);
+
+        const activeColor = match.winner
+            ? (match.winner === 'A' ? match.teamA.color : match.teamB.color)
+            : (currentTurn.team === 'A' ? match.teamA.color : match.teamB.color);
+        document.documentElement.style.setProperty('--active-team-color', activeColor);
+
+        audio.setTension(Boolean(stakes || isSuddenDeath));
+        updateLEDFascia(match, true, stakes, isSuddenDeath);
+
+        if (stakes) {
+            el.stakesBanner.className = `stakes-banner visible ${stakes.type}`;
+            el.stakesKicker.textContent = stakes.kicker;
+            el.stakesLabel.textContent = stakes.label;
+        } else {
+            el.stakesBanner.className = 'stakes-banner';
+        }
+
+        el.uclHeaderTitle.textContent = `${match.shortLabel} // PENALTIES`;
+        el.uclColorA.style.backgroundColor = match.teamA.color;
+        el.uclColorB.style.backgroundColor = match.teamB.color;
+        renderBadgeSlot(el.uclBadgeWrapA, match.teamA, hasAnyBadge);
+        renderBadgeSlot(el.uclBadgeWrapB, match.teamB, hasAnyBadge);
+        el.uclAbbrA.textContent = match.teamA.abbr;
+        el.uclAbbrB.textContent = match.teamB.abbr;
+        el.uclScoreA.textContent = scoreA;
+        el.uclScoreB.textContent = scoreB;
+        el.uclRowA.classList.toggle('is-kicking', !match.winner && currentTurn.team === 'A');
+        el.uclRowB.classList.toggle('is-kicking', !match.winner && currentTurn.team === 'B');
+
+        el.l1MatchTag.innerHTML = `LIGA <span>1</span> // ${match.shortLabel}`;
+        el.l1CenterLabel.textContent = match.id === 'FINAL' ? 'FINAL PENALTI' : 'ADU PENALTI';
+        el.scoreA.textContent = scoreA;
+        el.scoreB.textContent = scoreB;
+        el.scoreAMobile.textContent = scoreA;
+        el.scoreBMobile.textContent = scoreB;
+
+        el.btnFirstA.textContent = match.teamA.abbr;
+        el.btnFirstB.textContent = match.teamB.abbr;
+
+        const maxKicks = Math.max(match.kicksA.length, match.kicksB.length);
+        let slotCount = regKicks;
+        if (!match.winner && match.kicksA.length >= regKicks && match.kicksB.length >= regKicks) {
+            slotCount = maxKicks + (match.kicksA.length === match.kicksB.length ? 1 : 0);
+        } else if (maxKicks > regKicks) {
+            slotCount = maxKicks;
+        }
+
+        el.uclSlotsA.innerHTML = '';
+        el.uclSlotsB.innerHTML = '';
+        el.slotsA.innerHTML = '';
+        el.slotsB.innerHTML = '';
+        for (let i = 0; i < slotCount; i++) {
+            const isActiveA = !match.winner && currentTurn.team === 'A' && i === match.kicksA.length;
+            const isActiveB = !match.winner && currentTurn.team === 'B' && i === match.kicksB.length;
+            el.uclSlotsA.appendChild(SE.createUCLSlot(match.kicksA[i], isActiveA, i + 1));
+            el.uclSlotsB.appendChild(SE.createUCLSlot(match.kicksB[i], isActiveB, i + 1));
+            el.slotsA.appendChild(SE.createLiga1Pip(match.kicksA[i], isActiveA, i + 1));
+            el.slotsB.appendChild(SE.createLiga1Pip(match.kicksB[i], isActiveB, i + 1));
+        }
+
+        el.deskMatchLabel.textContent = `PENALTY SHOOTOUT DESK // ${match.shortLabel}`;
+        if (match.winner) {
+            const winTeam = match.winner === 'A' ? match.teamA : match.teamB;
+            el.uclTurnPill.innerHTML = `<span>FULL TIME</span><strong>${winTeam.abbr} WINS</strong><span>${scoreA} - ${scoreB}</span>`;
+            el.ligaTurnBanner.innerHTML = `PEMENANG: <strong>${winTeam.name.toUpperCase()}</strong>`;
+            el.roundBadge.textContent = 'HASIL AKHIR';
+            el.roundBadge.className = 'l1-round-tag is-ft';
+            el.activeIndicatorA.classList.remove('active');
+            el.activeIndicatorB.classList.remove('active');
+            el.upNextReadout.innerHTML = `STATUS: <strong>FULL TIME (${winTeam.abbr})</strong>`;
+        } else {
+            const turnTeam = currentTurn.team === 'A' ? match.teamA : match.teamB;
+            el.uclTurnPill.innerHTML = `${isSuddenDeath ? '<span style="color:#ff6b6b">SUDDEN DEATH</span>' : '<span>ON THE SPOT</span>'}<strong>${turnTeam.abbr}</strong><span>KICK ${currentTurn.kickerNumber}</span>`;
+            el.ligaTurnBanner.innerHTML = `GILIRAN: <strong>${turnTeam.name.toUpperCase()}</strong> — PENENDANG ${currentTurn.kickerNumber}`;
+            el.roundBadge.textContent = isSuddenDeath ? 'SUDDEN DEATH' : `BABAK 1-${regKicks}`;
+            el.roundBadge.className = 'l1-round-tag' + (isSuddenDeath ? ' is-sd' : '');
+            el.activeIndicatorA.classList.toggle('active', currentTurn.team === 'A');
+            el.activeIndicatorB.classList.toggle('active', currentTurn.team === 'B');
+            el.upNextReadout.innerHTML = `BERIKUTNYA: <strong>${turnTeam.abbr} — KICK ${currentTurn.kickerNumber}</strong>`;
+        }
+
+        el.btnGoal.disabled = Boolean(match.winner);
+        el.btnMiss.disabled = Boolean(match.winner);
+        el.btnUndo.disabled = totalKicks === 0;
+        el.btnResetMatch.disabled = totalKicks === 0 && match.clock.phase === 'PRE';
+
+        const lockFirst = totalKicks > 0;
+        const activeClass = isUCL ? ' active-ucl' : ' active-liga1';
+        el.btnFirstA.disabled = lockFirst;
+        el.btnFirstB.disabled = lockFirst;
+        el.btnFirstA.className = 'seg-btn' + (match.firstTeam === 'A' ? activeClass : '');
+        el.btnFirstB.className = 'seg-btn' + (match.firstTeam === 'B' ? activeClass : '');
+
+        el.ledgerTitle.textContent = 'SHOOTOUT LEDGER';
+        el.historyCount.textContent = `${totalKicks} ${totalKicks === 1 ? 'KICK' : 'KICKS'}`;
+        renderPenaltyLedger(match, regKicks);
+    }
+
+    function renderPenaltyLedger(match, regKicks) {
+        const rounds = Math.max(match.kicksA.length, match.kicksB.length);
+        if (rounds === 0) {
+            el.ledgerBody.innerHTML = `<tr><td colspan="3" class="ledger-empty">MENUNGGU TENDANGAN PERTAMA — TEKAN GOL (G) ATAU GAGAL (X)</td></tr>`;
+            return;
+        }
+        const rows = [];
+        for (let r = rounds - 1; r >= 0; r--) {
+            const a = match.kicksA[r];
+            const b = match.kicksB[r];
+            const isSD = r >= regKicks;
+            const fmt = (val) => val === true
+                ? `<span class="ledger-mark goal">O &nbsp;GOAL</span>`
+                : (val === false ? `<span class="ledger-mark miss">X &nbsp;MISS</span>` : `<span class="ledger-mark pending">—</span>`);
+            rows.push(`<tr class="${isSD ? 'is-sd' : ''}"><td class="ledger-round">${isSD ? `SD${r - regKicks + 1}` : `#${r + 1}`}</td><td>${fmt(a)}</td><td>${fmt(b)}</td></tr>`);
+        }
+        el.ledgerBody.innerHTML = rows.join('');
+    }
+
+    function renderAll() {
+        renderHeader();
+        if (ui.view === 'league') renderLeagueOrGroups();
+        else if (ui.view === 'bracket') renderBracket();
+        else renderStadium();
+    }
+
+    /* ==========================================================================
+       LIVE MATCH CLOCK & GOAL ACTIONS
+       ========================================================================== */
+    function startClock() {
+        const match = getActiveMatch();
+        if (!match || match.completed) return;
+        const clk = match.clock;
+
+        if (clk.phase === 'PRE') {
+            clk.phase = '1ST';
+            clk.elapsedSec = 0;
+            audio.playKickoffWhistle();
+        } else if (clk.phase === 'HT') {
+            clk.phase = '2ND';
+            clk.elapsedSec = 0;
+            audio.playKickoffWhistle();
+        } else if (clk.phase === 'ET_HT') {
+            clk.phase = 'ET2';
+            clk.elapsedSec = 0;
+            audio.playKickoffWhistle();
+        }
+
+        if (!ME.isClockPlayablePhase(clk.phase)) return;
+        ui.clockRunning = true;
+        ui.lastTickMs = performance.now();
+
+        if (ui.clockInterval) clearInterval(ui.clockInterval);
+        ui.clockInterval = setInterval(() => {
+            const active = getActiveMatch();
+            if (!active || !ui.clockRunning || ui.view !== 'stadium') {
+                stopClock();
+                return;
+            }
+            const now = performance.now();
+            const dt = (now - ui.lastTickMs) / 1000;
+            ui.lastTickMs = now;
+
+            active.clock.elapsedSec += dt;
+            const dur = ME.getPhaseTotalRealDurationSec(active.clock);
+            if (active.clock.elapsedSec >= dur) {
+                active.clock.elapsedSec = dur;
+                stopClock();
+                advanceMatchPhase(active);
+                return;
+            }
+            // Fast lightweight clock DOM refresh
+            const bc = ME.formatBroadcastClock(active.clock);
+            const rem = ME.formatRealCountdown(active.clock);
+            el.uclClockTime.textContent = bc;
+            el.deskFootballClock.textContent = bc;
+            el.deskRealCountdown.textContent = rem;
+            el.roundBadge.textContent = `${ME.getPhaseBadgeText(active.clock.phase)} ${bc}`;
+        }, 120);
+
+        BE.saveTournament(tournament);
+        renderStadium();
+    }
+
+    function advanceMatchPhase(match) {
+        stopClock();
+        const clk = match.clock;
+        if (clk.phase === '1ST') {
+            clk.phase = 'HT';
+            clk.addedMinutes = 0;
+            audio.playHalfTimeWhistle();
+            BE.saveTournament(tournament);
+            renderStadium();
+            return;
+        }
+        if (clk.phase === 'HT') {
+            startClock();
+            return;
+        }
+        if (clk.phase === '2ND') {
+            clk.addedMinutes = 0;
+            handleRegulationFullTime(match);
+            return;
+        }
+        if (clk.phase === 'ET1') {
+            clk.phase = 'ET_HT';
+            clk.addedMinutes = 0;
+            audio.playHalfTimeWhistle();
+            BE.saveTournament(tournament);
+            renderStadium();
+            return;
+        }
+        if (clk.phase === 'ET_HT') {
+            startClock();
+            return;
+        }
+        if (clk.phase === 'ET2') {
+            el.btnNextPhase.dataset.afterEt = '1';
+            handleRegulationFullTime(match, true);
+        }
+    }
+
+    function handleRegulationFullTime(match, afterET = false) {
+        const clk = match.clock;
+        audio.playFullTimeWhistle();
+
+        // League or Group match: draws are allowed!
+        if (match.scope === 'league' || match.scope === 'group') {
+            clk.phase = 'FT';
+            match.completed = true;
+            if (clk.scoreA > clk.scoreB) {
+                match.winner = 'A';
+                match.winReason = `Menang ${clk.scoreA}-${clk.scoreB} di waktu normal`;
+            } else if (clk.scoreB > clk.scoreA) {
+                match.winner = 'B';
+                match.winReason = `Menang ${clk.scoreB}-${clk.scoreA} di waktu normal`;
+            } else {
+                match.winner = 'DRAW';
+                match.winReason = `Berakhir imbang ${clk.scoreA}-${clk.scoreB} (+1 poin masing-masing)`;
+            }
+            ui.victoryDismissed = false;
+            BE.saveTournament(tournament);
+            renderStadium();
+            return;
+        }
+
+        // Knockout 2-Leg: finishing Leg 1 moves cleanly to Leg 2!
+        if (match.twoLeg && match.currentLeg === 1) {
+            match.leg1 = {
+                scoreA: clk.scoreA,
+                scoreB: clk.scoreB,
+                goals: [...clk.goals],
+                completed: true,
+            };
+            match.currentLeg = 2;
+            match.clock = ME.createMatchClockState(tournament.halfMinutes);
+            triggerStageReaction(true, `LEG 1 SELESAI (${match.leg1.scoreA}-${match.leg1.scoreB}) — SIAP LEG 2`, 'LEG 1 FT');
+            BE.saveTournament(tournament);
+            renderStadium();
+            return;
+        }
+
+        // Knockout Decider (1-Leg OR Leg 2)
+        if (match.twoLeg && match.currentLeg === 2) {
+            match.leg2 = {
+                scoreA: clk.scoreA,
+                scoreB: clk.scoreB,
+                goals: [...clk.goals],
+                completed: true,
+            };
+        }
+
+        const agg = BE.getTieAggregate(match);
+        if (agg.aggA !== agg.aggB) {
+            clk.phase = 'FT';
+            match.completed = true;
+            match.winner = agg.aggA > agg.aggB ? 'A' : 'B';
+            match.winReason = match.twoLeg
+                ? `Menang agregat ${agg.aggA}-${agg.aggB} (Leg 1: ${match.leg1.scoreA}-${match.leg1.scoreB}, Leg 2: ${match.leg2.scoreA}-${match.leg2.scoreB})`
+                : (afterET ? `Menang ${agg.aggA}-${agg.aggB} setelah Extra Time` : `Menang ${agg.aggA}-${agg.aggB} di waktu normal`);
+            BE.syncProgression(tournament, match.id);
+            ui.victoryDismissed = false;
+            BE.saveTournament(tournament);
+            renderStadium();
+            return;
+        }
+
+        // Tied in Knockout! Show Extra Time / Penalty Shootout decider bar
+        clk.phase = 'FT_DECIDE';
+        BE.saveTournament(tournament);
+        renderStadium();
+    }
+
+    function recordMatchGoal(side) {
+        const match = getActiveMatch();
+        if (!match || match.completed || isPenaltyPhaseActive(match)) return;
+        const clk = match.clock;
+        if (clk.phase === 'PRE') {
+            clk.phase = '1ST';
+            clk.elapsedSec = 1;
+        }
+        if (!ME.isClockPlayablePhase(clk.phase)) return;
+
+        const { minute, addedMin } = ME.getGoalTimeStamp(clk);
+        const scorer = (el.inputGoalScorer.value || '').trim();
+        const team = side === 'A' ? match.teamA : match.teamB;
+        const goalObj = { team: side, minute, addedMin, phase: clk.phase, scorer };
+        clk.goals.push(goalObj);
+        if (side === 'A') clk.scoreA++;
+        else clk.scoreB++;
+        el.inputGoalScorer.value = '';
+
+        BE.saveTournament(tournament);
+        const minTxt = ME.formatGoalMinute(goalObj);
+        const subText = scorer
+            ? `${team.abbr} // ${scorer.toUpperCase()} ${minTxt}`
+            : `${team.abbr} // ${minTxt} (${ME.getPhaseBadgeText(clk.phase)})`;
+        triggerStageReaction(true, subText, 'GOAL');
+        audio.playGoal(false);
+        renderStadium();
+    }
+
+    function undoLastAction() {
+        const match = getActiveMatch();
+        if (!match) return;
+
+        if (!isPenaltyPhaseActive(match)) {
+            if (!match.clock.goals.length || match.completed) return;
+            const last = match.clock.goals.pop();
+            if (last.team === 'A') match.clock.scoreA = Math.max(0, match.clock.scoreA - 1);
+            else match.clock.scoreB = Math.max(0, match.clock.scoreB - 1);
+            BE.saveTournament(tournament);
+            renderStadium();
+            return;
+        }
+
+        if (!match.history.length) return;
+        const last = match.history.pop();
+        if (last.team === 'A') match.kicksA.pop();
+        else match.kicksB.pop();
+
+        const hadWinner = Boolean(match.winner);
+        match.winner = null;
+        match.completed = false;
+        match.winReason = '';
+        ui.victoryDismissed = false;
+        if (hadWinner && match.scope === 'knockout') BE.syncProgression(tournament, match.id);
+        BE.saveTournament(tournament);
+        renderStadium();
+    }
+
+    function recordPenaltyKick(scored) {
+        const match = getActiveMatch();
+        if (!match || match.winner || !isPenaltyPhaseActive(match)) return;
+
+        const turn = SE.getCurrentTurn(match);
+        const teamObj = turn.team === 'A' ? match.teamA : match.teamB;
+        if (turn.team === 'A') match.kicksA.push(scored);
+        else match.kicksB.push(scored);
+        match.history.push({ team: turn.team, round: turn.kickerNumber, scored });
+
+        const result = SE.evaluateOutcome(match.kicksA, match.kicksB, tournament.regularKicks || 5);
+        const isMatchWinner = Boolean(result.winner);
+        if (isMatchWinner) {
+            match.winner = result.winner;
+            match.completed = true;
+            match.winReason = result.reason;
+            ui.victoryDismissed = false;
+            if (match.scope === 'knockout') BE.syncProgression(tournament, match.id);
+        }
+
+        BE.saveTournament(tournament);
+        triggerStageReaction(scored, `${teamObj.abbr} // KICK ${turn.kickerNumber}`);
+        if (scored) audio.playGoal(isMatchWinner);
+        else audio.playMiss(isMatchWinner);
+        renderStadium();
+    }
+
+    function resetActiveMatch() {
+        const match = getActiveMatch();
+        if (!match) return;
+        stopClock();
+        el.btnNextPhase.dataset.afterEt = '0';
+        BE.resetMatchProgress(match, tournament.halfMinutes);
+        if (match.scope === 'knockout') BE.syncProgression(tournament, match.id);
+        ui.victoryDismissed = false;
+        BE.saveTournament(tournament);
+        renderStadium();
+    }
+
+    /* ==========================================================================
+       3-STEP TOURNAMENT WIZARD LOGIC
+       ========================================================================== */
+    function formatStructureNote(d) {
+        if (d.mode === 'league') {
+            const matches = d.size * (d.size - 1) / 2 * (d.homeAwayLeague ? 2 : 1);
+            return `${d.size} TIM → LIGA ${d.homeAwayLeague ? '2 PUTARAN' : '1 PUTARAN'} (${matches} MATCH)`;
+        }
+        if (d.mode === 'group_knockout') {
+            const koSize = d.groupCount * d.qualifyPerGroup + d.bestExtraCount;
+            const perGrp = Math.floor(d.size / d.groupCount);
+            const rem = d.size % d.groupCount;
+            const grpSizeStr = rem === 0 ? `${perGrp} tim/grup` : `${perGrp}-${perGrp + 1} tim/grup`;
+            const extraStr = d.bestExtraCount > 0
+                ? ` + ${d.bestExtraCount} ${d.qualifyPerGroup === 1 ? 'RU' : 'P3'} terbaik`
+                : '';
+            return `${d.size} TIM → ${d.groupCount} GRUP (${grpSizeStr}) → ${koSize} TIM GUGUR (POS ${d.qualifyPerGroup === 1 ? '1' : '1-2'}${extraStr})`;
+        }
+        if (d.size === 1) return '1 TIM → SOLO SHOWCASE';
+        if (d.size === 2) return '2 TIM → LANGSUNG FINAL (0 BYE)';
+        const cap = BE.getBracketCapacity(d.size);
+        const byes = cap - d.size;
+        return byes === 0 ? `${d.size} TIM → BAGAN ${cap} SLOT PENUH` : `${d.size} TIM → BAGAN ${cap} SLOT (${byes} BYE OTOMATIS)`;
+    }
+
+    function buildUniqueDraftRoster(currentRoster, theme, maxCount = 20) {
+        const result = [];
+        const used = new Set();
+        (currentRoster || []).forEach((t) => {
+            if (!t) return;
+            const key = t.name.toLowerCase();
+            if (!used.has(key)) {
+                used.add(key);
+                result.push({ ...t });
+            }
+        });
+        const defaults = BE.getDefaultTeams(theme, maxCount);
+        defaults.forEach((t) => {
+            if (result.length >= maxCount) return;
+            const key = t.name.toLowerCase();
+            if (!used.has(key)) {
+                used.add(key);
+                result.push({ ...t });
+            }
+        });
+        return result;
+    }
+
+    function openWizardModal() {
+        ui.wizardStep = 1;
+        const currentRoster = BE.getRoundZeroRoster(tournament);
+        ui.draft = {
+            mode: tournament.mode,
+            theme: tournament.theme,
+            playMode: tournament.playMode,
+            halfMinutes: tournament.halfMinutes || 5,
+            size: tournament.size,
+            groupCount: tournament.groupCount || 2,
+            qualifyPerGroup: tournament.qualifyPerGroup || 2,
+            bestExtraCount: tournament.bestExtraCount || 0,
+            twoLegKnockout: tournament.twoLegKnockout,
+            homeAwayLeague: tournament.homeAwayLeague,
+            allowExtraTime: tournament.allowExtraTime,
+            includeThirdPlace: tournament.includeThirdPlace,
+            regularKicks: tournament.regularKicks || 5,
+            startEmpty: false,
+            teams: buildUniqueDraftRoster(currentRoster, tournament.theme, 20),
+        };
+        el.inputTournamentName.value = tournament.name;
+        renderWizard();
+        openModal(el.tournamentModal);
+    }
+
+    function renderWizard() {
+        const d = ui.draft;
+        const activeClass = d.theme === 'ucl' ? ' active-ucl' : ' active-liga1';
+
+        // Clamp size & flexible group settings
+        const minSize = d.mode === 'league' ? 3 : (d.mode === 'group_knockout' ? 4 : 1);
+        if (d.size < minSize) d.size = minSize;
+        if (d.size > 20) d.size = 20;
+
+        const maxGroups = Math.min(6, Math.max(2, Math.floor(d.size / 2)));
+        if (d.groupCount > maxGroups) d.groupCount = maxGroups;
+        if (d.groupCount < 2) d.groupCount = 2;
+
+        const minGroupSize = Math.floor(d.size / d.groupCount);
+        if (minGroupSize < 2) d.qualifyPerGroup = 1;
+        const maxExtra = minGroupSize > d.qualifyPerGroup ? d.groupCount : 0;
+        if (d.bestExtraCount > maxExtra) d.bestExtraCount = maxExtra;
+        if (d.bestExtraCount < 0) d.bestExtraCount = 0;
+
+        // Step pills & panes
+        el.wizardSteps.querySelectorAll('.wizard-step-pill').forEach((p) => {
+            const s = Number(p.dataset.step);
+            p.classList.toggle('active', s === ui.wizardStep);
+            p.classList.toggle('done', s < ui.wizardStep);
+        });
+        el.wizardStep1.classList.toggle('hidden', ui.wizardStep !== 1);
+        el.wizardStep2.classList.toggle('hidden', ui.wizardStep !== 2);
+        el.wizardStep3.classList.toggle('hidden', ui.wizardStep !== 3);
+
+        el.btnWizardPrev.classList.toggle('hidden', ui.wizardStep === 1);
+        el.btnWizardNext.classList.toggle('hidden', ui.wizardStep === 3);
+        el.btnWizardSubmit.classList.toggle('hidden', ui.wizardStep !== 3);
+
+        // Step 1
+        el.modeCardsGrid.querySelectorAll('.mode-card').forEach((c) => {
+            c.classList.toggle('selected', c.dataset.mode === d.mode);
+        });
+        el.wizardThemeSelector.querySelectorAll('button').forEach((b) => {
+            b.className = 'seg-btn' + (b.dataset.theme === d.theme ? activeClass : '');
+        });
+
+        // Step 2
+        const isPureKO = d.mode === 'knockout';
+        if (!isPureKO) d.playMode = 'match';
+        el.playModeSelector.querySelectorAll('button').forEach((b) => {
+            b.disabled = !isPureKO && b.dataset.play === 'penalties';
+            b.className = 'seg-btn' + (b.dataset.play === d.playMode ? activeClass : '');
+        });
+
+        el.halfDurationBox.classList.toggle('hidden', d.playMode === 'penalties');
+        el.inputHalfMinutes.value = d.halfMinutes;
+        const perMin = (45 / d.halfMinutes).toFixed(1).replace(/\.0$/, '');
+        el.halfScaleHint.textContent = `${d.halfMinutes} menit real = 45 menit bola (1 menit real ≈ ${perMin} menit bola).`;
+
+        el.inputSizeNumber.min = minSize;
+        el.inputSizeNumber.max = 20;
+        el.inputSizeNumber.value = d.size;
+        el.btnDraftSizeMinus.disabled = d.size <= minSize;
+        el.btnDraftSizePlus.disabled = d.size >= 20;
+        el.sizeStructureNote.textContent = formatStructureNote(d);
+
+        el.groupConfigBox.classList.toggle('hidden', d.mode !== 'group_knockout');
+        el.groupCountVal.textContent = `${d.groupCount} GRUP`;
+        el.btnGroupMinus.disabled = d.groupCount <= 2;
+        el.btnGroupPlus.disabled = d.groupCount >= maxGroups;
+        el.qualifyPerGroupSelector.querySelectorAll('button').forEach((b) => {
+            const qv = Number(b.dataset.qper);
+            b.disabled = qv === 2 && minGroupSize < 2;
+            b.className = 'seg-btn' + (qv === d.qualifyPerGroup ? activeClass : '');
+        });
+        el.bestExtraLabel.textContent = d.qualifyPerGroup === 1 ? 'Runner-Up Terbaik' : 'Peringkat 3 Terbaik';
+        el.bestExtraVal.textContent = `${d.bestExtraCount} TIM`;
+        el.btnExtraMinus.disabled = d.bestExtraCount <= 0;
+        el.btnExtraPlus.disabled = d.bestExtraCount >= maxExtra;
+
+        el.twoLegRow.classList.toggle('hidden', d.mode === 'league' || d.playMode === 'penalties');
+        el.inputTwoLeg.checked = d.twoLegKnockout;
+        el.homeAwayLeagueRow.classList.toggle('hidden', d.mode === 'knockout');
+        el.inputHomeAwayLeague.checked = d.homeAwayLeague;
+        el.extraTimeRow.classList.toggle('hidden', d.mode === 'league' || d.playMode === 'penalties');
+        el.inputExtraTime.checked = d.allowExtraTime;
+        el.thirdPlaceRow.classList.toggle('hidden', d.mode === 'league');
+        el.inputThirdPlace.disabled = d.size < 4;
+        el.inputThirdPlace.checked = d.size >= 4 && d.includeThirdPlace;
+
+        el.kicksSelector.querySelectorAll('button').forEach((b) => {
+            b.className = 'seg-btn' + (Number(b.dataset.kicks) === d.regularKicks ? activeClass : '');
+        });
+
+        // Step 3
+        el.startEmptyOption.classList.toggle('hidden', !isPureKO);
+        el.inputStartEmpty.checked = isPureKO && d.startEmpty;
+        el.rosterEditorGrid.classList.toggle('hidden', isPureKO && d.startEmpty);
+
+        if (ui.wizardStep === 3 && !(isPureKO && d.startEmpty)) {
+            el.rosterEditorGrid.innerHTML = '';
+            for (let i = 0; i < d.size; i++) {
+                const t = d.teams[i];
+                const item = document.createElement('div');
+                item.className = 'roster-item';
+                item.innerHTML = `
+                    <span class="roster-seed">#${i + 1}</span>
+                    <input type="text" class="text-input" data-idx="${i}" data-field="name" maxlength="20" value="${t.name}" required>
+                    <input type="text" class="text-input abbr" data-idx="${i}" data-field="abbr" maxlength="3" value="${t.abbr}" required>
+                    <input type="color" class="color-input" data-idx="${i}" data-field="color" value="${t.color}">
+                `;
+                el.rosterEditorGrid.appendChild(item);
+            }
+            el.rosterEditorGrid.querySelectorAll('input').forEach((inp) => {
+                inp.addEventListener('input', () => {
+                    const idx = Number(inp.dataset.idx);
+                    const f = inp.dataset.field;
+                    d.teams[idx][f] = f === 'abbr' ? inp.value.toUpperCase() : inp.value;
+                });
+            });
+        }
+    }
+
+    /* ==========================================================================
+       TEAM DATABASE PICKER MODAL (LOCAL + THESPORTSDB KEY 123)
+       ========================================================================== */
+    function openTeamPicker(matchId, side) {
+        const m = tournament.matches[matchId];
+        if (!m) return;
+        ui.pickerTarget = { matchId, side };
+        el.teamPickerSlotLabel.textContent = `SLOT: ${m.shortLabel} — TIM ${side}`;
+        el.pickerSearchInput.value = '';
+        ui.pickerTab = tournament.theme === 'liga1' ? 'liga1' : 'ucl';
+        renderPickerOnlineLeagues();
+        renderPickerContent();
+        openModal(el.teamPickerModal);
+    }
+
+    function renderPickerOnlineLeagues() {
+        el.pickerOnlineLeagues.innerHTML = '';
+        TD.ONLINE_LEAGUES.forEach((lg) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'preset-chip';
+            btn.textContent = lg.label;
+            btn.addEventListener('click', () => runOnlineLeagueFetch(lg.label, lg.query));
+            el.pickerOnlineLeagues.appendChild(btn);
+        });
+    }
+
+    function selectTeamForSlot(teamObj) {
+        if (!ui.pickerTarget) return;
+        BE.setRoundZeroSlot(tournament, ui.pickerTarget.matchId, ui.pickerTarget.side, teamObj);
+        BE.saveTournament(tournament);
+        closeModal(el.teamPickerModal);
+        renderAll();
+    }
+
+    function renderPickerTeamCards(list) {
+        el.pickerGrid.innerHTML = '';
+        if (!list || !list.length) {
+            el.pickerGrid.innerHTML = `<div style="grid-column:1/-1; padding:26px; text-align:center; font-family:var(--font-mono); font-size:11px; color:var(--ink-muted);">TIDAK ADA TIM DITEMUKAN</div>`;
+            return;
+        }
+        list.forEach((team) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'picker-team-card';
+            const badgeVisual = team.badge
+                ? `<img src="${team.badge}" alt="" loading="lazy" onerror="this.outerHTML='<span class=\\'picker-color-dot\\' style=\\'background:${team.color}\\'></span>'">`
+                : `<span class="picker-color-dot" style="background:${team.color};"></span>`;
+            btn.innerHTML = `
+                <div class="picker-badge-box">${badgeVisual}</div>
+                <div class="picker-team-meta">
+                    <div class="picker-team-name">${team.name}</div>
+                    <div class="picker-team-sub">${team.abbr} // ${team.league || 'CLUB'}</div>
+                </div>
+            `;
+            btn.addEventListener('click', () => selectTeamForSlot(team));
+            el.pickerGrid.appendChild(btn);
+        });
+    }
+
+    function renderPickerContent() {
+        el.pickerTabs.querySelectorAll('.picker-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === ui.pickerTab));
+        const isCustom = ui.pickerTab === 'custom';
+        const isOnline = ui.pickerTab === 'online';
+        el.pickerBrowseSection.classList.toggle('hidden', isCustom);
+        el.pickerCustomForm.classList.toggle('hidden', !isCustom);
+        el.btnPickerSearch.classList.toggle('hidden', !isOnline);
+        el.pickerOnlineLeagues.classList.toggle('hidden', !isOnline);
+        if (isCustom) return;
+
+        if (isOnline) {
+            el.pickerSearchInput.placeholder = 'Ketik nama klub dunia (mis: Liverpool, Persib, Real Madrid) lalu Enter...';
+            if (ui.pickerOnlineResults.length) {
+                el.pickerStatus.textContent = `${ui.pickerOnlineResults.length} TIM DARI THESPORTSDB API`;
+                renderPickerTeamCards(ui.pickerOnlineResults);
+            } else {
+                el.pickerStatus.textContent = 'THESPORTSDB FREE API (KEY 123) — KETIK NAMA KLUB ATAU PILIH LIGA DI ATAS';
+                el.pickerGrid.innerHTML = '';
+            }
+            return;
+        }
+
+        el.pickerSearchInput.placeholder = 'Filter cepat nama atau kode tim...';
+        const q = el.pickerSearchInput.value.trim().toLowerCase();
+        const base = TD.getLocalCategory(ui.pickerTab);
+        const filtered = q ? base.filter((t) => t.name.toLowerCase().includes(q) || t.abbr.toLowerCase().includes(q)) : base;
+        el.pickerStatus.textContent = `${filtered.length} TIM TERSEDIA (DATABASE LOKAL)`;
+        renderPickerTeamCards(filtered);
+    }
+
+    async function runOnlineSearch() {
+        const q = el.pickerSearchInput.value.trim();
+        if (q.length < 2) { el.pickerStatus.textContent = 'MASUKKAN MINIMAL 2 HURUF'; return; }
+        el.pickerStatus.textContent = `MENCARI "${q.toUpperCase()}" DI THESPORTSDB...`;
+        el.pickerGrid.innerHTML = '';
+        try {
+            const results = await TD.searchOnlineTeams(q);
+            ui.pickerOnlineResults = results;
+            el.pickerStatus.textContent = `${results.length} HASIL DARI THESPORTSDB API`;
+            renderPickerTeamCards(results);
+        } catch (err) {
+            el.pickerStatus.textContent = `GAGAL MENGHUBUNGI API (${err.message})`;
+        }
+    }
+
+    async function runOnlineLeagueFetch(label, query) {
+        el.pickerStatus.textContent = `MEMUAT KLUB ${label.toUpperCase()}...`;
+        el.pickerGrid.innerHTML = '';
+        try {
+            const results = await TD.fetchOnlineLeague(query);
+            ui.pickerOnlineResults = results;
+            el.pickerStatus.textContent = `${results.length} KLUB ${label.toUpperCase()} (THESPORTSDB API)`;
+            renderPickerTeamCards(results);
+        } catch (err) {
+            el.pickerStatus.textContent = `GAGAL MEMUAT LIGA (${err.message})`;
+        }
+    }
+
+    /* ==========================================================================
+       EVENT LISTENERS
+       ========================================================================== */
+    el.btnViewLeague.addEventListener('click', () => setView('league'));
+    el.btnViewBracket.addEventListener('click', () => setView('bracket'));
+    el.btnViewStadium.addEventListener('click', () => {
+        const m = getActiveMatch();
+        if (!m) {
+            askConfirm('Belum Ada Match Siap', 'Pilih minimal 2 tim pada satu pertandingan terlebih dahulu.', () => {});
+            return;
+        }
+        setView('stadium');
+    });
+
+    /* ==========================================================================
+       EDIT ACTIVE TOURNAMENT RULES (IN-PLACE, ZERO SCORE RESET)
+       ========================================================================== */
+    const editDraft = { playMode: 'match', regularKicks: 5 };
+
+    function renderEditRulesModal() {
+        const activeClass = tournament.theme === 'ucl' ? ' active-ucl' : ' active-liga1';
+        const isPureKO = tournament.mode === 'knockout';
+        el.editPlayModeBox.classList.toggle('hidden', !isPureKO);
+        el.editPlayModeSelector.querySelectorAll('button').forEach((b) => {
+            b.className = 'seg-btn' + (b.dataset.play === editDraft.playMode ? activeClass : '');
+        });
+        el.editHalfMinutesBox.classList.toggle('hidden', isPureKO && editDraft.playMode === 'penalties');
+        el.editExtraTimeRow.classList.toggle('hidden', tournament.mode === 'league' || (isPureKO && editDraft.playMode === 'penalties'));
+        el.editKicksSelector.querySelectorAll('button').forEach((b) => {
+            b.className = 'seg-btn' + (Number(b.dataset.kicks) === editDraft.regularKicks ? activeClass : '');
+        });
+        const mins = Math.max(1, Math.min(45, parseInt(el.editHalfMinutes.value, 10) || 5));
+        const perMin = (45 / mins).toFixed(1).replace(/\.0$/, '');
+        el.editHalfHint.textContent = `${mins} menit real = 45 menit bola (1m ≈ ${perMin}'). Berlaku untuk match yang belum dimulai.`;
+    }
+
+    function openEditRulesModal() {
+        el.editTournamentName.value = tournament.name;
+        el.editHalfMinutes.value = tournament.halfMinutes || 5;
+        el.editExtraTime.checked = Boolean(tournament.allowExtraTime);
+        editDraft.playMode = tournament.playMode || 'match';
+        editDraft.regularKicks = tournament.regularKicks || 5;
+        renderEditRulesModal();
+        openModal(el.editRulesModal);
+    }
+
+    el.btnNewTournamentTop.addEventListener('click', openWizardModal);
+    el.btnEditRulesFromBracket.addEventListener('click', openEditRulesModal);
+    el.btnEditRulesFromLeague.addEventListener('click', openEditRulesModal);
+
+    el.editPlayModeSelector.querySelectorAll('button').forEach((b) => {
+        b.addEventListener('click', () => { editDraft.playMode = b.dataset.play; renderEditRulesModal(); });
+    });
+    el.editKicksSelector.querySelectorAll('button').forEach((b) => {
+        b.addEventListener('click', () => { editDraft.regularKicks = Number(b.dataset.kicks); renderEditRulesModal(); });
+    });
+    el.editHalfMinutes.addEventListener('input', renderEditRulesModal);
+    document.querySelectorAll('.edit-half-chip').forEach((b) => {
+        b.addEventListener('click', () => { el.editHalfMinutes.value = b.dataset.min; renderEditRulesModal(); });
+    });
+    el.btnCloseEditRules.addEventListener('click', () => closeModal(el.editRulesModal));
+    el.btnCancelEditRules.addEventListener('click', () => closeModal(el.editRulesModal));
+    el.editRulesForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        BE.updateTournamentRules(tournament, {
+            name: el.editTournamentName.value,
+            halfMinutes: parseInt(el.editHalfMinutes.value, 10) || 5,
+            allowExtraTime: el.editExtraTime.checked,
+            regularKicks: editDraft.regularKicks,
+            playMode: editDraft.playMode,
+        });
+        BE.saveTournament(tournament);
+        closeModal(el.editRulesModal);
+        renderAll();
+    });
+
+    el.btnThemeUCL.addEventListener('click', () => setTheme('ucl'));
+    el.btnThemeLiga1.addEventListener('click', () => setTheme('liga1'));
+    el.btnAudioToggle.addEventListener('click', () => {
+        const on = audio.toggle();
+        el.btnAudioToggle.classList.toggle('audio-on', on);
+        el.audioLabel.textContent = on ? 'STADIUM ON' : 'AUDIO OFF';
+    });
+
+    // League / Group Actions
+    el.btnAdvanceGroups.addEventListener('click', () => {
+        BE.seedKnockoutFromGroups(tournament);
+        BE.saveTournament(tournament);
+        setView('bracket');
+    });
+
+    el.btnResetLeagueScores.addEventListener('click', () => {
+        askConfirm('Reset Seluruh Skor?', 'Semua skor pertandingan dan klasemen akan dikembalikan ke 0.', () => {
+            const roster = BE.getRoundZeroRoster(tournament);
+            tournament = BE.createTournament({ ...tournament, teams: roster });
+            BE.saveTournament(tournament);
+            renderAll();
+        });
+    });
+
+    // Quick Modular 1-16 Stepper (Pure Knockout)
+    function resizeKnockout(nextSize) {
+        const clamped = Math.max(1, Math.min(20, nextSize));
+        if (clamped === tournament.size) return;
+        const existing = BE.getRoundZeroRoster(tournament);
+        const allEmpty = existing.every((t) => !t);
+        const fresh = BE.createTournament({ ...tournament, size: clamped, startEmpty: true });
+        if (!allEmpty) {
+            const uniquePool = buildUniqueDraftRoster(existing, tournament.theme, 20);
+            let c = 0;
+            fresh.rounds[0].matchIds.forEach((id) => {
+                const m = fresh.matches[id];
+                const tA = c < clamped ? uniquePool[c] : null;
+                if (tA) BE.setRoundZeroSlot(fresh, id, 'A', tA);
+                c++;
+                if (!m.isByeMatch && !m.isSolo) {
+                    const tB = c < clamped ? uniquePool[c] : null;
+                    if (tB) BE.setRoundZeroSlot(fresh, id, 'B', tB);
+                    c++;
+                }
+            });
+        }
+        tournament = fresh;
+        BE.saveTournament(tournament);
+        renderAll();
+    }
+
+    el.btnQuickSizeMinus.addEventListener('click', () => resizeKnockout(tournament.size - 1));
+    el.btnQuickSizePlus.addEventListener('click', () => resizeKnockout(tournament.size + 1));
+
+    el.btnEmptyBracket.addEventListener('click', () => {
+        askConfirm('Buat Bracket Kosong?', `Kosongkan ${tournament.size} slot babak awal untuk diisi dari database?`, () => {
+            tournament = BE.createTournament({ ...tournament, startEmpty: true });
+            ui.swapMode = false;
+            ui.swapFirstSlot = null;
+            BE.saveTournament(tournament);
+            renderAll();
+        });
+    });
+
+    el.btnAutoFill.addEventListener('click', () => {
+        BE.autoFillEmptySlots(tournament, TD.getLocalCategory(tournament.theme === 'liga1' ? 'liga1' : 'ucl'));
+        BE.saveTournament(tournament);
+        renderAll();
+    });
+
+    el.btnToggleSwap.addEventListener('click', () => { ui.swapMode = !ui.swapMode; ui.swapFirstSlot = null; renderBracket(); });
+    el.btnCancelSwap.addEventListener('click', () => { ui.swapMode = false; ui.swapFirstSlot = null; renderBracket(); });
+    el.btnShuffleBracket.addEventListener('click', () => {
+        askConfirm('Acak Undian?', 'Urutan tim babak awal akan diacak dan skor direset.', () => {
+            tournament = BE.shuffleRoundZero(tournament);
+            BE.saveTournament(tournament);
+            renderAll();
+        });
+    });
+
+    el.btnResetTournament.addEventListener('click', () => {
+        askConfirm('Reset Skor Turnamen?', 'Daftar tim tetap ada, namun seluruh skor akan dikosongkan.', () => {
+            const roster = BE.getRoundZeroRoster(tournament);
+            tournament = BE.createTournament({ ...tournament, teams: roster });
+            BE.saveTournament(tournament);
+            renderAll();
+        });
+    });
+
+    // Stadium Controls (Normal Match + Penalties)
+    el.btnToggleClock.addEventListener('click', () => {
+        if (ui.clockRunning) { stopClock(); renderStadium(); }
+        else startClock();
+    });
+
+    el.btnNextPhase.addEventListener('click', () => {
+        const m = getActiveMatch();
+        if (m) advanceMatchPhase(m);
+    });
+
+    el.btnStartET.addEventListener('click', () => {
+        const m = getActiveMatch();
+        if (!m) return;
+        m.clock.phase = 'ET1';
+        m.clock.elapsedSec = 0;
+        BE.saveTournament(tournament);
+        startClock();
+    });
+
+    el.btnStartPenalties.addEventListener('click', () => {
+        const m = getActiveMatch();
+        if (!m) return;
+        stopClock();
+        m.clock.phase = 'PEN';
+        m.kicksA = [];
+        m.kicksB = [];
+        m.history = [];
+        BE.saveTournament(tournament);
+        renderStadium();
+    });
+
+    el.btnMatchGoalA.addEventListener('click', () => recordMatchGoal('A'));
+    el.btnMatchGoalB.addEventListener('click', () => recordMatchGoal('B'));
+    el.btnGoal.addEventListener('click', () => recordPenaltyKick(true));
+    el.btnMiss.addEventListener('click', () => recordPenaltyKick(false));
+    el.btnUndo.addEventListener('click', undoLastAction);
+
+    el.btnFirstA.addEventListener('click', () => {
+        const m = getActiveMatch();
+        if (m && m.history.length === 0) { m.firstTeam = 'A'; BE.saveTournament(tournament); renderStadium(); }
+    });
+    el.btnFirstB.addEventListener('click', () => {
+        const m = getActiveMatch();
+        if (m && m.history.length === 0) { m.firstTeam = 'B'; BE.saveTournament(tournament); renderStadium(); }
+    });
+
+    el.btnDeskBracket.addEventListener('click', () => setView(getBackViewForMatch(getActiveMatch())));
+    el.btnBackToBracket.addEventListener('click', () => setView(getBackViewForMatch(getActiveMatch())));
+    el.btnCloseWinner.addEventListener('click', () => { ui.victoryDismissed = true; renderStadium(); });
+    el.btnReplayMatch.addEventListener('click', resetActiveMatch);
+    el.btnResetMatch.addEventListener('click', () => {
+        const m = getActiveMatch();
+        if (!m) return;
+        askConfirm(`Reset ${m.shortLabel}?`, 'Skor, waktu, dan gol pada match ini akan direset ke 00:00.', resetActiveMatch);
+    });
+
+    // 3-Step Wizard Events
+    el.modeCardsGrid.querySelectorAll('.mode-card').forEach((card) => {
+        card.addEventListener('click', () => {
+            ui.draft.mode = card.dataset.mode;
+            if (ui.draft.mode === 'league' && el.inputTournamentName.value === 'UEFA CHAMPIONS LEAGUE') {
+                el.inputTournamentName.value = ui.draft.theme === 'liga1' ? 'BRI LIGA 1' : 'PREMIER LEAGUE';
+            }
+            renderWizard();
+        });
+    });
+
+    el.wizardThemeSelector.querySelectorAll('button').forEach((b) => {
+        b.addEventListener('click', () => { ui.draft.theme = b.dataset.theme; renderWizard(); });
+    });
+
+    el.playModeSelector.querySelectorAll('button').forEach((b) => {
+        b.addEventListener('click', () => { ui.draft.playMode = b.dataset.play; renderWizard(); });
+    });
+
+    el.inputHalfMinutes.addEventListener('input', () => {
+        const v = parseInt(el.inputHalfMinutes.value, 10);
+        if (!Number.isNaN(v) && v >= 1 && v <= 45) { ui.draft.halfMinutes = v; renderWizard(); }
+    });
+    document.querySelectorAll('.half-chip').forEach((b) => {
+        b.addEventListener('click', () => { ui.draft.halfMinutes = Number(b.dataset.min); renderWizard(); });
+    });
+
+    el.btnDraftSizeMinus.addEventListener('click', () => { ui.draft.size--; renderWizard(); });
+    el.btnDraftSizePlus.addEventListener('click', () => { ui.draft.size++; renderWizard(); });
+    el.inputSizeNumber.addEventListener('input', () => {
+        const v = parseInt(el.inputSizeNumber.value, 10);
+        if (!Number.isNaN(v) && v >= 1 && v <= 20) { ui.draft.size = v; renderWizard(); }
+    });
+    el.sizeQuickChips.querySelectorAll('button').forEach((b) => {
+        b.addEventListener('click', () => { ui.draft.size = Number(b.dataset.size); renderWizard(); });
+    });
+
+    el.btnGroupMinus.addEventListener('click', () => { ui.draft.groupCount--; renderWizard(); });
+    el.btnGroupPlus.addEventListener('click', () => { ui.draft.groupCount++; renderWizard(); });
+    el.qualifyPerGroupSelector.querySelectorAll('button').forEach((b) => {
+        b.addEventListener('click', () => { ui.draft.qualifyPerGroup = Number(b.dataset.qper); renderWizard(); });
+    });
+    el.btnExtraMinus.addEventListener('click', () => { ui.draft.bestExtraCount--; renderWizard(); });
+    el.btnExtraPlus.addEventListener('click', () => { ui.draft.bestExtraCount++; renderWizard(); });
+    el.inputTwoLeg.addEventListener('change', () => { ui.draft.twoLegKnockout = el.inputTwoLeg.checked; });
+    el.inputHomeAwayLeague.addEventListener('change', () => { ui.draft.homeAwayLeague = el.inputHomeAwayLeague.checked; renderWizard(); });
+    el.inputExtraTime.addEventListener('change', () => { ui.draft.allowExtraTime = el.inputExtraTime.checked; });
+    el.inputThirdPlace.addEventListener('change', () => { ui.draft.includeThirdPlace = el.inputThirdPlace.checked; });
+    el.kicksSelector.querySelectorAll('button').forEach((b) => {
+        b.addEventListener('click', () => { ui.draft.regularKicks = Number(b.dataset.kicks); renderWizard(); });
+    });
+
+    el.btnPresetUCL.addEventListener('click', () => { ui.draft.teams = TD.getLocalCategory('ucl'); renderWizard(); });
+    el.btnPresetLiga1.addEventListener('click', () => { ui.draft.teams = TD.getLocalCategory('liga1'); renderWizard(); });
+    el.btnPresetTimnas.addEventListener('click', () => { ui.draft.teams = TD.getLocalCategory('national'); renderWizard(); });
+    el.btnShuffleDraft.addEventListener('click', () => {
+        const sub = ui.draft.teams.slice(0, ui.draft.size);
+        for (let i = sub.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [sub[i], sub[j]] = [sub[j], sub[i]];
+        }
+        for (let i = 0; i < ui.draft.size; i++) ui.draft.teams[i] = sub[i];
+        renderWizard();
+    });
+    el.inputStartEmpty.addEventListener('change', () => { ui.draft.startEmpty = el.inputStartEmpty.checked; renderWizard(); });
+
+    el.btnWizardNext.addEventListener('click', () => { if (ui.wizardStep < 3) { ui.wizardStep++; renderWizard(); } });
+    el.btnWizardPrev.addEventListener('click', () => { if (ui.wizardStep > 1) { ui.wizardStep--; renderWizard(); } });
+    el.btnCloseTournamentModal.addEventListener('click', () => closeModal(el.tournamentModal));
+    el.btnCancelTournamentModal.addEventListener('click', () => closeModal(el.tournamentModal));
+
+    el.tournamentForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (ui.wizardStep < 3) { ui.wizardStep++; renderWizard(); return; }
+        const d = ui.draft;
+        const sanitized = d.teams.slice(0, d.size).map((t, i) => {
+            const name = (t.name || `Team ${i + 1}`).trim();
+            const abbr = (t.abbr || TD.deriveAbbr(name)).trim().toUpperCase().slice(0, 3);
+            return { name, abbr, color: t.color || '#1e40af', badge: t.badge || '' };
+        });
+
+        stopClock();
+        tournament = BE.createTournament({
+            name: el.inputTournamentName.value.trim() || 'STADIUM TOURNAMENT',
+            theme: d.theme,
+            mode: d.mode,
+            playMode: d.playMode,
+            halfMinutes: d.halfMinutes,
+            allowExtraTime: d.allowExtraTime,
+            twoLegKnockout: d.twoLegKnockout,
+            homeAwayLeague: d.homeAwayLeague,
+            groupCount: d.groupCount,
+            qualifyPerGroup: d.qualifyPerGroup,
+            bestExtraCount: d.bestExtraCount,
+            size: d.size,
+            includeThirdPlace: d.includeThirdPlace,
+            regularKicks: d.regularKicks,
+            teams: sanitized,
+            startEmpty: d.mode === 'knockout' && d.startEmpty,
+            randomizeDraw: true,
+        });
+        ui.selectedLeagueMd = 1;
+        BE.saveTournament(tournament);
+        closeModal(el.tournamentModal);
+        setView(tournament.mode === 'knockout' ? 'bracket' : 'league');
+    });
+
+    // Team Picker Modal Events
+    el.pickerTabs.querySelectorAll('.picker-tab').forEach((b) => {
+        b.addEventListener('click', () => { ui.pickerTab = b.dataset.tab; renderPickerContent(); });
+    });
+    el.pickerSearchInput.addEventListener('input', () => {
+        if (ui.pickerTab !== 'online' && ui.pickerTab !== 'custom') renderPickerContent();
+    });
+    el.pickerSearchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && ui.pickerTab === 'online') { e.preventDefault(); runOnlineSearch(); }
+    });
+    el.btnPickerSearch.addEventListener('click', runOnlineSearch);
+    el.pickerCustomForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = el.customTeamName.value.trim();
+        if (!name) return;
+        selectTeamForSlot({
+            name,
+            abbr: (el.customTeamAbbr.value.trim() || TD.deriveAbbr(name)).toUpperCase().slice(0, 3),
+            color: el.customTeamColor.value || '#1e40af',
+            badge: el.customTeamBadge.value.trim(),
+            league: 'Custom',
+        });
+        el.pickerCustomForm.reset();
+        el.customTeamColor.value = '#dc2626';
+    });
+    el.btnClearSlot.addEventListener('click', () => {
+        if (!ui.pickerTarget) return;
+        BE.setRoundZeroSlot(tournament, ui.pickerTarget.matchId, ui.pickerTarget.side, null);
+        BE.saveTournament(tournament);
+        closeModal(el.teamPickerModal);
+        renderAll();
+    });
+    el.btnClosePickerModal.addEventListener('click', () => closeModal(el.teamPickerModal));
+    el.btnCancelPicker.addEventListener('click', () => closeModal(el.teamPickerModal));
+
+    // Edit Active Match Teams Modal
+    el.btnOpenTeamSettings.addEventListener('click', () => {
+        const m = getActiveMatch();
+        if (!m) return;
+        el.inputNameA.value = m.teamA.name;
+        el.inputAbbrA.value = m.teamA.abbr;
+        el.inputColorA.value = m.teamA.color;
+        el.inputNameB.value = m.teamB.name;
+        el.inputAbbrB.value = m.teamB.abbr;
+        el.inputColorB.value = m.teamB.color;
+        openModal(el.teamSettingsModal);
+    });
+    el.btnCloseTeamModal.addEventListener('click', () => closeModal(el.teamSettingsModal));
+    el.btnCancelTeamModal.addEventListener('click', () => closeModal(el.teamSettingsModal));
+    el.teamSettingsForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const m = getActiveMatch();
+        if (!m) return;
+        const nameA = el.inputNameA.value.trim() || 'Team A';
+        const nameB = el.inputNameB.value.trim() || 'Team B';
+        m.teamA = { ...m.teamA, name: nameA, abbr: (el.inputAbbrA.value.trim() || TD.deriveAbbr(nameA)).toUpperCase().slice(0, 3), color: el.inputColorA.value };
+        m.teamB = { ...m.teamB, name: nameB, abbr: (el.inputAbbrB.value.trim() || TD.deriveAbbr(nameB)).toUpperCase().slice(0, 3), color: el.inputColorB.value };
+        if (m.winner && m.scope === 'knockout') BE.syncProgression(tournament, m.id);
+        BE.saveTournament(tournament);
+        closeModal(el.teamSettingsModal);
+        renderAll();
+    });
+
+    // Confirm Modal
+    el.btnCloseConfirmX.addEventListener('click', () => closeModal(el.confirmModal));
+    el.btnCancelConfirm.addEventListener('click', () => closeModal(el.confirmModal));
+    el.btnAcceptConfirm.addEventListener('click', () => {
+        const cb = ui.confirmCallback;
+        ui.confirmCallback = null;
+        closeModal(el.confirmModal);
+        if (cb) cb();
+    });
+
+    /* ==========================================================================
+       QUICK SCORE, TOP SCORERS, CLEAN BROADCAST & TOURNAMENT LIBRARY
+       ========================================================================== */
+    function openQuickScoreModal(match) {
+        ui.quickScoreMatch = match;
+        el.quickScoreSub.textContent = match.label || 'MATCH';
+        el.qsTeamA.textContent = match.teamA.abbr;
+        el.qsTeamB.textContent = match.teamB.abbr;
+        el.qsInputA.value = match.clock ? match.clock.scoreA : 0;
+        el.qsInputB.value = match.clock ? match.clock.scoreB : 0;
+        openModal(el.quickScoreModal);
+        setTimeout(() => el.qsInputA.select(), 40);
+    }
+
+    el.quickScoreForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const m = ui.quickScoreMatch;
+        if (!m) return;
+        const sA = Math.max(0, Math.min(99, parseInt(el.qsInputA.value, 10) || 0));
+        const sB = Math.max(0, Math.min(99, parseInt(el.qsInputB.value, 10) || 0));
+        m.clock.scoreA = sA;
+        m.clock.scoreB = sB;
+        m.clock.phase = 'FT';
+        m.completed = true;
+        m.winner = sA > sB ? 'A' : (sB > sA ? 'B' : 'DRAW');
+        m.winReason = sA === sB ? `Imbang ${sA}-${sB} (Input Cepat)` : `Skor akhir ${sA}-${sB} (Input Cepat)`;
+        BE.saveTournament(tournament);
+        closeModal(el.quickScoreModal);
+        renderAll();
+    });
+
+    el.btnCloseQuickScore.addEventListener('click', () => closeModal(el.quickScoreModal));
+    el.btnCancelQuickScore.addEventListener('click', () => closeModal(el.quickScoreModal));
+
+    // Top Scorers (Golden Boot) Modal
+    function openTopScorersModal() {
+        const list = BE.computeTopScorers(tournament);
+        if (!list.length) {
+            el.topScorersBody.innerHTML = `<div class="ledger-empty">BELUM ADA PENCETAK GOL TERCATAT.<br>ISI NAMA PEMAIN DI KOLOM PENCETAK GOL SEBELUM KLIK +GOL DI STADIUM LIVE.</div>`;
+        } else {
+            const rows = list.slice(0, 20).map((item, idx) => `
+                <tr class="${idx === 0 ? 'champ-zone' : ''}">
+                    <td>${idx + 1}</td>
+                    <td>
+                        <div class="standings-club-cell">
+                            <span class="standings-color" style="background:${item.team.color};"></span>
+                            <span class="standings-name">${item.scorer}</span>
+                            <span class="group-tag-pill">${item.team.abbr}</span>
+                        </div>
+                    </td>
+                    <td class="standings-pts" style="width:64px;">${item.goals}</td>
+                </tr>
+            `).join('');
+            el.topScorersBody.innerHTML = `
+                <table class="standings-table">
+                    <thead>
+                        <tr>
+                            <th style="width:36px;">#</th>
+                            <th class="col-club">PEMAIN / KLUB</th>
+                            <th>GOL</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            `;
+        }
+        openModal(el.topScorersModal);
+    }
+
+    el.btnOpenTopScorers.addEventListener('click', openTopScorersModal);
+    el.btnCloseTopScorers.addEventListener('click', () => closeModal(el.topScorersModal));
+    el.btnCloseTopScorersFoot.addEventListener('click', () => closeModal(el.topScorersModal));
+
+    // Tournament Library (Multi-Save Slots + Export/Import JSON)
+    function renderLibraryModal() {
+        const lib = BE.getLibrary();
+        const hasCurrentInLib = lib.some((item) => item.id === tournament.id);
+        const list = hasCurrentInLib ? lib : [tournament, ...lib];
+
+        el.libraryList.innerHTML = '';
+        list.forEach((item) => {
+            const isCurrent = item.id === tournament.id;
+            const row = document.createElement('div');
+            row.className = 'library-item' + (isCurrent ? ' is-current' : '');
+            const modeLabel = item.mode === 'league' ? 'LIGA' : (item.mode === 'group_knockout' ? 'GRUP+GUGUR' : 'KNOCKOUT');
+            row.innerHTML = `
+                <div>
+                    <div class="library-item-title">${item.name}${isCurrent ? ' <span style="font-size:11px; color:var(--l1-gold);">[AKTIF]</span>' : ''}</div>
+                    <div class="library-item-sub">${modeLabel} // ${item.size} TIM // ${(item.theme || 'ucl').toUpperCase()}</div>
+                </div>
+                <div style="display:flex; gap:6px;">
+                    ${!isCurrent ? `<button type="button" class="desk-btn gold btn-load-trn" style="height:28px; padding:0 10px;">MUAT</button>` : ''}
+                    ${!isCurrent ? `<button type="button" class="desk-btn danger btn-del-trn" style="height:28px; padding:0 10px;">HAPUS</button>` : ''}
+                </div>
+            `;
+            const loadBtn = row.querySelector('.btn-load-trn');
+            if (loadBtn) {
+                loadBtn.addEventListener('click', () => {
+                    stopClock();
+                    tournament = item;
+                    BE.saveTournament(tournament);
+                    closeModal(el.libraryModal);
+                    setView(tournament.mode === 'knockout' ? 'bracket' : 'league');
+                });
+            }
+            const delBtn = row.querySelector('.btn-del-trn');
+            if (delBtn) {
+                delBtn.addEventListener('click', () => {
+                    BE.deleteFromLibrary(item.id);
+                    renderLibraryModal();
+                });
+            }
+            el.libraryList.appendChild(row);
+        });
+    }
+
+    el.btnOpenLibrary.addEventListener('click', () => {
+        BE.saveTournament(tournament);
+        renderLibraryModal();
+        openModal(el.libraryModal);
+    });
+    el.btnCloseLibrary.addEventListener('click', () => closeModal(el.libraryModal));
+    el.btnCloseLibraryFoot.addEventListener('click', () => closeModal(el.libraryModal));
+
+    el.btnExportJSON.addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(tournament, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const safeName = (tournament.name || 'turnamen').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        a.href = url;
+        a.download = `${safeName}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 500);
+    });
+
+    el.btnDownloadTemplate.addEventListener('click', () => {
+        const templateObj = {
+            name: 'NAMA TURNAMEN KAMU 2026',
+            theme: 'ucl',
+            mode: 'group_knockout',
+            playMode: 'match',
+            halfMinutes: 5,
+            groupCount: 2,
+            qualifyPerGroup: 2,
+            bestExtraCount: 0,
+            homeAwayLeague: false,
+            twoLegKnockout: false,
+            allowExtraTime: true,
+            includeThirdPlace: true,
+            regularKicks: 5,
+            randomizeDraw: true,
+            teams: [
+                { name: 'Tim 1', abbr: 'TM1', color: '#1d4ed8', badge: '' },
+                { name: 'Tim 2', abbr: 'TM2', color: '#dc2626', badge: '' },
+                { name: 'Tim 3', abbr: 'TM3', color: '#15803d', badge: '' },
+                { name: 'Tim 4', abbr: 'TM4', color: '#eab308', badge: '' },
+                { name: 'Tim 5', abbr: 'TM5', color: '#7e22ce', badge: '' },
+                { name: 'Tim 6', abbr: 'TM6', color: '#ea580c', badge: '' },
+                { name: 'Tim 7', abbr: 'TM7', color: '#0284c7', badge: '' },
+                { name: 'Tim 8', abbr: 'TM8', color: '#e11d48', badge: '' },
+            ],
+        };
+        const blob = new Blob([JSON.stringify(templateObj, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'template-turnamen.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 500);
+    });
+
+    el.inputImportJSON.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            try {
+                const parsed = JSON.parse(String(reader.result));
+                if (!parsed || !parsed.mode || !parsed.name) {
+                    throw new Error('Format file JSON turnamen tidak valid (wajib ada "name" dan "mode").');
+                }
+                stopClock();
+                // Support BOTH lightweight template JSON (has `teams` array) AND full exported backup JSON!
+                const isTemplate = Array.isArray(parsed.teams) && !parsed.matches && !parsed.league && !parsed.groups;
+                if (isTemplate) {
+                    tournament = BE.createTournament({
+                        name: parsed.name,
+                        theme: parsed.theme || 'ucl',
+                        mode: parsed.mode,
+                        playMode: parsed.playMode || 'match',
+                        halfMinutes: parsed.halfMinutes || 5,
+                        groupCount: parsed.groupCount || 2,
+                        qualifyPerGroup: parsed.qualifyPerGroup || 2,
+                        bestExtraCount: parsed.bestExtraCount || 0,
+                        homeAwayLeague: Boolean(parsed.homeAwayLeague),
+                        twoLegKnockout: Boolean(parsed.twoLegKnockout),
+                        allowExtraTime: parsed.allowExtraTime !== false,
+                        includeThirdPlace: Boolean(parsed.includeThirdPlace),
+                        regularKicks: parsed.regularKicks === 3 ? 3 : 5,
+                        size: parsed.size || parsed.teams.length,
+                        teams: parsed.teams,
+                        randomizeDraw: parsed.randomizeDraw !== false,
+                    });
+                } else {
+                    tournament = parsed;
+                }
+                ui.selectedLeagueMd = 1;
+                BE.saveTournament(tournament);
+                closeModal(el.libraryModal);
+                setView(tournament.mode === 'knockout' ? 'bracket' : 'league');
+            } catch (err) {
+                askConfirm('Gagal Import JSON', err.message || 'File tidak valid.', () => {});
+            } finally {
+                el.inputImportJSON.value = '';
+            }
+        };
+        reader.readAsText(file);
+    });
+
+    // Clean Broadcast / Nobar Mode
+    el.btnCleanBroadcast.addEventListener('click', () => setCleanBroadcast(!ui.cleanBroadcast));
+    el.btnExitBroadcast.addEventListener('click', () => setCleanBroadcast(false));
+
+    // Added Time (+1', +3', +5') & Red Card Controls
+    document.querySelectorAll('.added-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const m = getActiveMatch();
+            if (!m || m.completed || isPenaltyPhaseActive(m)) return;
+            const addVal = Number(btn.dataset.add);
+            m.clock.addedMinutes = (m.clock.addedMinutes === addVal) ? 0 : addVal;
+            BE.saveTournament(tournament);
+            renderStadium();
+        });
+    });
+
+    el.btnRedCardA.addEventListener('click', () => {
+        const m = getActiveMatch();
+        if (!m || m.completed) return;
+        m.clock.redCardsA = ((m.clock.redCardsA || 0) + 1) % 5;
+        triggerStageReaction(false, `${m.teamA.abbr} // KARTU MERAH`, 'RED CARD');
+        BE.saveTournament(tournament);
+        renderStadium();
+    });
+
+    el.btnRedCardB.addEventListener('click', () => {
+        const m = getActiveMatch();
+        if (!m || m.completed) return;
+        m.clock.redCardsB = ((m.clock.redCardsB || 0) + 1) % 5;
+        triggerStageReaction(false, `${m.teamB.abbr} // KARTU MERAH`, 'RED CARD');
+        BE.saveTournament(tournament);
+        renderStadium();
+    });
+
+    [el.tournamentModal, el.teamSettingsModal, el.confirmModal, el.teamPickerModal, el.editRulesModal, el.quickScoreModal, el.topScorersModal, el.libraryModal].forEach((m) => {
+        m.addEventListener('click', (e) => { if (e.target === m) closeModal(m); });
+    });
+
+    /* ==========================================================================
+       BRACKET DRAG-TO-PAN + KEYBOARD SHORTCUTS
+       ========================================================================== */
+    const pan = { pointerDown: false, hasDragged: false, suppressClick: false, spaceHeld: false, startX: 0, startY: 0, scrollLeft: 0, scrollTop: 0 };
+
+    el.bracketCanvasWrap.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        if (!pan.spaceHeld && e.target.closest('button, input')) return;
+        pan.pointerDown = true;
+        pan.hasDragged = false;
+        pan.startX = e.clientX;
+        pan.startY = e.clientY;
+        pan.scrollLeft = el.bracketCanvasWrap.scrollLeft;
+        pan.scrollTop = el.bracketCanvasWrap.scrollTop;
+        if (pan.spaceHeld) { e.preventDefault(); el.bracketCanvasWrap.classList.add('is-grabbing'); }
+    });
+
+    window.addEventListener('mousemove', (e) => {
+        if (!pan.pointerDown) return;
+        const dx = e.clientX - pan.startX;
+        const dy = e.clientY - pan.startY;
+        if (!pan.hasDragged && (pan.spaceHeld || Math.hypot(dx, dy) > 5)) {
+            pan.hasDragged = true;
+            el.bracketCanvasWrap.classList.add('is-grabbing');
+        }
+        if (pan.hasDragged) {
+            e.preventDefault();
+            el.bracketCanvasWrap.scrollLeft = pan.scrollLeft - dx;
+            el.bracketCanvasWrap.scrollTop = pan.scrollTop - dy;
+        }
+    });
+
+    function endPan() {
+        if (!pan.pointerDown) return;
+        if (pan.hasDragged) { pan.suppressClick = true; setTimeout(() => { pan.suppressClick = false; }, 60); }
+        pan.pointerDown = false;
+        pan.hasDragged = false;
+        el.bracketCanvasWrap.classList.remove('is-grabbing');
+    }
+
+    window.addEventListener('mouseup', endPan);
+    el.bracketCanvasWrap.addEventListener('mouseleave', () => { if (!pan.hasDragged) endPan(); });
+    el.bracketCanvasWrap.addEventListener('click', (e) => {
+        if (pan.suppressClick || pan.spaceHeld) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+
+    window.addEventListener('resize', () => { if (ui.view === 'bracket') requestAnimationFrame(drawBracketConnectors); });
+
+    window.addEventListener('keydown', (e) => {
+        const allModals = [el.tournamentModal, el.teamSettingsModal, el.confirmModal, el.teamPickerModal, el.editRulesModal, el.quickScoreModal, el.topScorersModal, el.libraryModal];
+        const anyModal = allModals.some((m) => m.classList.contains('open'));
+        if (anyModal) {
+            if (e.key === 'Escape') {
+                allModals.forEach(closeModal);
+            }
+            return;
+        }
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+        if (e.key === 'Escape' && ui.cleanBroadcast) {
+            setCleanBroadcast(false);
+            return;
+        }
+
+        if (e.code === 'Space') {
+            if (ui.view === 'bracket') {
+                e.preventDefault();
+                if (!pan.spaceHeld) { pan.spaceHeld = true; el.bracketCanvasWrap.classList.add('space-pan-ready'); }
+                return;
+            }
+            if (ui.view === 'stadium' && !isPenaltyPhaseActive(getActiveMatch())) {
+                e.preventDefault();
+                el.btnToggleClock.click();
+                return;
+            }
+        }
+
+        const key = e.key.toLowerCase();
+        if (key === 'f' && ui.view === 'stadium') { setCleanBroadcast(!ui.cleanBroadcast); return; }
+        if (key === 'm') el.btnAudioToggle.click();
+        else if (key === 't') setTheme(tournament.theme === 'ucl' ? 'liga1' : 'ucl');
+        else if (ui.view === 'stadium') {
+            const inPen = isPenaltyPhaseActive(getActiveMatch());
+            if (inPen) {
+                if (key === 'g' || key === 'o') recordPenaltyKick(true);
+                else if (key === 'x') recordPenaltyKick(false);
+                else if (key === 'z') undoLastAction();
+            } else {
+                if (key === 'a') recordMatchGoal('A');
+                else if (key === 'd') recordMatchGoal('B');
+                else if (key === 'z') undoLastAction();
+            }
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') {
+            pan.spaceHeld = false;
+            el.bracketCanvasWrap.classList.remove('space-pan-ready');
+            if (!pan.pointerDown) el.bracketCanvasWrap.classList.remove('is-grabbing');
+        }
+    });
+
+    // Boot
+    renderAll();
+})();

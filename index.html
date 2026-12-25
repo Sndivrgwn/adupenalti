@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PENALTIES LIVE — Tournament Bracket &amp; Stadium Broadcast Desk</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/stadium.css">
+    <link rel="stylesheet" href="css/bracket.css">
+    <link rel="stylesheet" href="css/league.css">
+    <link rel="preload" as="image" href="img/opt/stadium-stands.webp">
+    <link rel="preload" as="image" href="img/opt/pitch-surface.webp">
+    <link rel="preload" as="image" href="img/opt/goalpost-net.webp">
+</head>
+<body>
+    <div class="app-shell">
+
+        <!-- TOP TELEMETRY BAR -->
+        <header class="top-bar">
+            <div class="brand-cluster">
+                <div class="on-air-tag">
+                    <span class="on-air-dot"></span>
+                    <span>LIVE</span>
+                </div>
+                <h1 class="brand-title" id="topTournamentTitle">UEFA CHAMPIONS LEAGUE</h1>
+                <span class="brand-sub" id="topFeedLabel">STADIUM FEED // UCL</span>
+            </div>
+
+            <!-- Adaptive View Switcher -->
+            <nav class="view-nav" aria-label="Mode Tampilan">
+                <button id="btnViewLeague" type="button" class="view-tab hidden">FASE GRUP</button>
+                <button id="btnViewBracket" type="button" class="view-tab active">BRACKET</button>
+                <button id="btnViewStadium" type="button" class="view-tab">STADIUM LIVE</button>
+            </nav>
+
+            <div class="top-controls">
+                <button id="btnOpenLibrary" type="button" class="tool-btn" title="Kelola Turnamen Tersimpan, Export & Import JSON">
+                    <span class="btn-text">SIMPANAN</span>
+                </button>
+
+                <button id="btnOpenTopScorers" type="button" class="tool-btn" title="Klasemen Top Skor Turnamen">
+                    <span class="btn-text">TOP SKOR</span>
+                </button>
+
+                <button id="btnNewTournamentTop" type="button" class="tool-btn" style="border-color:rgba(245,184,0,0.45); color:var(--l1-gold);">
+                    <span class="btn-text">+ BARU</span>
+                </button>
+
+                <div class="segmented-switch" role="group" aria-label="Broadcast Theme">
+                    <button id="btnThemeUCL" type="button" class="seg-btn active-ucl">UCL</button>
+                    <button id="btnThemeLiga1" type="button" class="seg-btn">LIGA 1</button>
+                </div>
+
+                <button id="btnCleanBroadcast" type="button" class="tool-btn hidden" title="Mode Siaran Layar Penuh / Nobar (F)">
+                    <span class="btn-text">NOBAR</span>
+                </button>
+
+                <button id="btnAudioToggle" type="button" class="tool-btn" title="Aktifkan/Matikan Suara Stadion (M)">
+                    <span class="audio-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+                    <span class="btn-text" id="audioLabel">AUDIO OFF</span>
+                </button>
+
+                <button id="btnOpenTeamSettings" type="button" class="tool-btn hidden" title="Atur Tim Match Ini">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+                    </svg>
+                    <span class="btn-text">ATUR TIM</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ================================================================
+             VIEW 0: LEAGUE STANDINGS / GROUP STAGE
+             ================================================================ -->
+        <section id="leagueView" class="league-view hidden">
+            <div class="bracket-header">
+                <div class="tournament-identity">
+                    <div class="tournament-meta-row">
+                        <span id="leagueModePill" class="meta-pill accent-ucl">GROUP STAGE</span>
+                        <span id="leagueFormatPill" class="meta-pill">8 TEAMS</span>
+                        <span id="leagueDurationPill" class="meta-pill">5 MIN / HALF</span>
+                    </div>
+                    <h2 id="leagueTournamentName" class="tournament-name-heading">UEFA CHAMPIONS LEAGUE</h2>
+                </div>
+
+                <div class="bracket-actions">
+                    <button id="btnAdvanceGroups" type="button" class="btn-primary-action hidden" style="padding:7px 16px; font-size:13px;">
+                        LOLOSKAN KE FASE GUGUR
+                    </button>
+                    <button id="btnEditRulesFromLeague" type="button" class="tool-btn">
+                        <span>EDIT ATURAN</span>
+                    </button>
+                    <button id="btnResetLeagueScores" type="button" class="tool-btn" style="color:#ff8080; border-color:rgba(229,37,37,0.35);">
+                        <span>RESET SKOR</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="leagueChampionStrip" class="champion-strip">
+                <div class="champion-main">
+                    <div id="leagueChampColor" class="champion-color-bar"></div>
+                    <div>
+                        <div class="champion-kicker">LEAGUE CHAMPION</div>
+                        <div id="leagueChampName" class="champion-name">TEAM</div>
+                    </div>
+                </div>
+                <div id="leagueChampSub" class="champion-podium-sub">RUNNER-UP</div>
+            </div>
+
+            <div class="league-body" id="leagueBody"></div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 1: TOURNAMENT BRACKET
+             ================================================================ -->
+        <section id="bracketView" class="bracket-view">
+            <div class="bracket-header">
+                <div class="tournament-identity">
+                    <div class="tournament-meta-row">
+                        <span id="bracketThemePill" class="meta-pill accent-ucl">UCL BROADCAST</span>
+                        <span id="bracketSizePill" class="meta-pill">8 TEAMS</span>
+                        <span id="bracketKicksPill" class="meta-pill">5 KICKS</span>
+                        <span id="bracketThirdPill" class="meta-pill">3RD PLACE ON</span>
+                    </div>
+                    <h2 id="bracketTournamentName" class="tournament-name-heading">UEFA CHAMPIONS LEAGUE</h2>
+                </div>
+
+                <div class="bracket-actions">
+                    <div class="team-count-stepper" title="Ubah jumlah tim (1-16)">
+                        <button id="btnQuickSizeMinus" type="button" class="stepper-btn" aria-label="Kurangi tim">-</button>
+                        <span id="quickSizeDisplay" class="stepper-val">8 TIM</span>
+                        <button id="btnQuickSizePlus" type="button" class="stepper-btn" aria-label="Tambah tim">+</button>
+                    </div>
+
+                    <button id="btnEmptyBracket" type="button" class="tool-btn" title="Buat bagan kosong dan isi tim satu per satu dari database">
+                        <span>BRACKET KOSONG</span>
+                    </button>
+
+                    <button id="btnAutoFill" type="button" class="tool-btn hidden" title="Isi otomatis slot kosong dari database lokal">
+                        <span>AUTO-FILL SISA</span>
+                    </button>
+
+                    <button id="btnEditRulesFromBracket" type="button" class="tool-btn" title="Ubah aturan turnamen aktif tanpa mereset skor">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                            <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                        </svg>
+                        <span>EDIT ATURAN</span>
+                    </button>
+
+                    <button id="btnToggleSwap" type="button" class="tool-btn" title="Klik dua tim di babak awal untuk menukar posisinya">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                            <path d="M7 16V4m0 0L3 8m4-4 4 4M17 8v12m0 0 4-4m-4 4-4-4"/>
+                        </svg>
+                        <span id="swapBtnLabel">TUKAR POSISI</span>
+                    </button>
+
+                    <button id="btnShuffleBracket" type="button" class="tool-btn" title="Acak undian babak awal">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                            <path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>
+                        </svg>
+                        <span>ACAK UNDIAN</span>
+                    </button>
+
+                    <button id="btnResetTournament" type="button" class="tool-btn" style="color:#ff8080; border-color:rgba(229,37,37,0.35);">
+                        <span>RESET SKOR</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Interactive Swap Notice -->
+            <div id="swapNotice" class="swap-notice">
+                <span id="swapNoticeText">MODE TUKAR POSISI AKTIF — KLIK TIM PERTAMA DI BABAK AWAL, LALU KLIK TIM TUJUAN</span>
+                <button id="btnCancelSwap" type="button" class="tool-btn" style="height:26px; font-size:10px;">SELESAI</button>
+            </div>
+
+            <!-- Champion Podium Strip (Visible when Final has a winner) -->
+            <div id="championStrip" class="champion-strip">
+                <div class="champion-main">
+                    <div id="championColorBar" class="champion-color-bar"></div>
+                    <div>
+                        <div class="champion-kicker">TOURNAMENT CHAMPION</div>
+                        <div id="championName" class="champion-name">PARIS SG</div>
+                    </div>
+                </div>
+                <div id="championPodiumSub" class="champion-podium-sub">RUNNER-UP: ARSENAL</div>
+            </div>
+
+            <!-- Bracket Tree Canvas -->
+            <div class="bracket-canvas-wrap" id="bracketCanvasWrap">
+                <div id="bracketTree" class="bracket-tree"></div>
+            </div>
+
+            <div class="pan-hint-bar">
+                <span>KLIK KIRI + DRAG ATAU TAHAN [SPACE] + DRAG UNTUK GESER BAGAN</span>
+                <span id="panHintRight">KLIK MATCH UNTUK MAIN DI STADION</span>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 2: STADIUM LIVE SHOOTOUT
+             ================================================================ -->
+        <div id="stadiumView" class="stadium-view hidden">
+            <section class="stadium-stage" id="stadiumStage">
+                <div class="stadium-sky"></div>
+                <div class="stadium-photo-backdrop" aria-hidden="true"></div>
+                <div class="layer-atmosphere" aria-hidden="true"></div>
+                <div class="layer-pitch" aria-hidden="true"></div>
+
+                <!-- LED Perimeter Board -->
+                <div class="led-fascia" id="ledFascia" aria-hidden="true">
+                    <div class="led-track" id="ledTrack"></div>
+                </div>
+
+                <!-- Layer 4: Animated Goalpost & Net -->
+                <div class="layer-goalpost" aria-hidden="true">
+                    <img src="img/opt/goalpost-net.webp" alt="">
+                </div>
+
+                <!-- Layer 5: Volumetric Floodlight Overlay -->
+                <div class="layer-floodlights" aria-hidden="true"></div>
+
+                <div class="stadium-vignette" aria-hidden="true"></div>
+                <div class="stadium-ambient-wash" id="ambientWash"></div>
+                <div class="stadium-flash" id="stadiumFlash"></div>
+                <div class="stadium-grain"></div>
+
+                <!-- Dynamic Pitch Callout -->
+                <div class="pitch-callout" id="pitchCallout" aria-live="polite">
+                    <div class="pitch-callout-main" id="calloutMain">GOAL</div>
+                    <div class="pitch-callout-sub" id="calloutSub">PSG // KICK 1</div>
+                </div>
+
+                <!-- Broadcast Graphics Layer -->
+                <div class="stage-overlay">
+                    <div class="stage-top-row">
+                        <!-- THEME 1A: UCL LIVE MATCH SCOREBUG (NORMAL MATCH / ET) -->
+                        <div id="uclMatchContainer" class="ucl-container hidden">
+                            <div class="ucl-match-bug">
+                                <div class="ucl-match-main">
+                                    <div class="ucl-clock-cell">
+                                        <span id="uclClockPhase" class="ucl-clock-phase">1ST</span>
+                                        <span id="uclClockTime" class="ucl-clock-time">00:00</span>
+                                    </div>
+                                    <div id="uclMatchColorA" class="ucl-color-strip"></div>
+                                    <div class="ucl-match-team">
+                                        <div id="uclMatchBadgeWrapA" class="ucl-badge-wrap empty" style="padding-left:0;"></div>
+                                        <span id="uclMatchAbbrA" class="ucl-abbr" style="width:auto; min-width:36px;">PSG</span>
+                                        <span id="uclRedCardsA" class="red-cards-wrap"></span>
+                                    </div>
+                                    <div class="ucl-match-score-strip">
+                                        <span id="uclMatchScoreA">0</span>
+                                        <span style="font-size:18px; color:#64748b;">-</span>
+                                        <span id="uclMatchScoreB">0</span>
+                                    </div>
+                                    <div class="ucl-match-team" style="background:var(--ucl-row-alt);">
+                                        <span id="uclRedCardsB" class="red-cards-wrap"></span>
+                                        <span id="uclMatchAbbrB" class="ucl-abbr" style="width:auto; min-width:36px;">ARS</span>
+                                        <div id="uclMatchBadgeWrapB" class="ucl-badge-wrap empty" style="padding-left:0;"></div>
+                                    </div>
+                                    <div id="uclMatchColorB" class="ucl-color-strip"></div>
+                                </div>
+                                <div class="ucl-match-subbar">
+                                    <span id="uclMatchLabel">QF 1 // LEG 1</span>
+                                    <span id="uclAddedBadge" class="ucl-added-badge hidden">+3'</span>
+                                    <span id="uclMatchAgg" class="hidden">AGG <strong>0 - 0</strong></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- THEME 1B: UCL PENALTY SCOREBUG -->
+                        <div id="uclLayoutContainer" class="ucl-container">
+                            <div class="ucl-scorebug">
+                                <div class="ucl-header">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.6"/>
+                                        <path d="M12 4.5l1.9 4.1 4.5.5-3.3 3.1.9 4.4L12 14.3 8 16.6l.9-4.4-3.3-3.1 4.5-.5L12 4.5z"/>
+                                    </svg>
+                                    <span class="ucl-header-title" id="uclHeaderTitle">QF 1 // PENALTIES</span>
+                                </div>
+
+                                <div class="ucl-row" id="uclRowA">
+                                    <div id="uclColorA" class="ucl-color-strip"></div>
+                                    <div id="uclBadgeWrapA" class="ucl-badge-wrap empty"><img id="uclBadgeA" class="ucl-badge-img" alt=""></div>
+                                    <div id="uclAbbrA" class="ucl-abbr">PSG</div>
+                                    <div id="uclSlotsA" class="ucl-slots"></div>
+                                    <div id="uclScoreA" class="ucl-score-box">0</div>
+                                </div>
+
+                                <div class="ucl-row alt" id="uclRowB">
+                                    <div id="uclColorB" class="ucl-color-strip"></div>
+                                    <div id="uclBadgeWrapB" class="ucl-badge-wrap empty"><img id="uclBadgeB" class="ucl-badge-img" alt=""></div>
+                                    <div id="uclAbbrB" class="ucl-abbr">ARS</div>
+                                    <div id="uclSlotsB" class="ucl-slots"></div>
+                                    <div id="uclScoreB" class="ucl-score-box">0</div>
+                                </div>
+                            </div>
+
+                            <div id="uclTurnPill" class="ucl-turn-strip">
+                                <span>ON THE SPOT</span>
+                                <strong>PSG</strong>
+                                <span>KICK 1</span>
+                            </div>
+                        </div>
+
+                        <!-- Match-Point / High-Stakes Banner -->
+                        <div id="stakesBanner" class="stakes-banner" aria-live="polite">
+                            <span class="stakes-kicker" id="stakesKicker">MATCH POINT</span>
+                            <span class="stakes-label" id="stakesLabel">SCORE TO WIN</span>
+                        </div>
+                    </div>
+
+                    <!-- THEME 2: LIGA 1 LOWER-THIRD BROADCAST BAR -->
+                    <div id="liga1LayoutContainer" class="liga1-container hidden">
+                        <div class="l1-meta-bar">
+                            <div class="l1-badges">
+                                <div class="l1-brand-tag" id="l1MatchTag">LIGA <span>1</span> // QF 1</div>
+                                <div id="roundBadge" class="l1-round-tag">BABAK 1-5</div>
+                            </div>
+                            <div id="ligaTurnBanner" class="l1-turn-tag">
+                                GILIRAN: <strong>PARIS SG</strong> — PENENDANG 1
+                            </div>
+                        </div>
+
+                        <div class="l1-board">
+                            <div class="l1-team-col team-a">
+                                <div class="l1-team-head">
+                                    <div id="colorBarA" class="l1-color-bar"></div>
+                                    <div id="abbrBadgeA" class="l1-abbr-box">PSG</div>
+                                    <div class="l1-team-info">
+                                        <h2 id="displayNameA" class="l1-team-name">Paris SG</h2>
+                                        <div id="activeIndicatorA" class="l1-kicking-flag active">MENENDANG</div>
+                                    </div>
+                                    <span id="scoreAMobile" class="l1-mobile-score">0</span>
+                                </div>
+                                <div id="slotsA" class="l1-pips-row"></div>
+                            </div>
+
+                            <div class="l1-center-score">
+                                <span class="l1-center-label" id="l1CenterLabel">ADU PENALTI</span>
+                                <div class="l1-score-pair">
+                                    <span id="scoreA">0</span>
+                                    <span class="l1-score-sep">-</span>
+                                    <span id="scoreB">0</span>
+                                </div>
+                            </div>
+
+                            <div class="l1-team-col team-b">
+                                <div class="l1-team-head">
+                                    <div id="colorBarB" class="l1-color-bar"></div>
+                                    <div id="abbrBadgeB" class="l1-abbr-box">ARS</div>
+                                    <div class="l1-team-info">
+                                        <h2 id="displayNameB" class="l1-team-name">Arsenal</h2>
+                                        <div id="activeIndicatorB" class="l1-kicking-flag">MENENDANG</div>
+                                    </div>
+                                    <span id="scoreBMobile" class="l1-mobile-score">0</span>
+                                </div>
+                                <div id="slotsB" class="l1-pips-row"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stadium Full-Time Victory Takeover -->
+                <div class="victory-banner" id="victoryBanner" role="dialog" aria-modal="true" aria-labelledby="winnerTeamTitle">
+                    <div class="victory-kicker" id="victoryKicker">FULL TIME // PENALTY SHOOTOUT</div>
+                    <h2 class="victory-team" id="winnerTeamTitle">PARIS SG WINS</h2>
+                    <p class="victory-reason" id="winnerReason">Unggul secara matematis</p>
+                    <div class="victory-scoreline">
+                        <div class="victory-side">
+                            <span class="victory-abbr" id="finalAbbrA">PSG</span>
+                            <span class="victory-num" id="finalScoreA">0</span>
+                        </div>
+                        <span class="victory-dash">-</span>
+                        <div class="victory-side">
+                            <span class="victory-num" id="finalScoreB">0</span>
+                            <span class="victory-abbr" id="finalAbbrB">ARS</span>
+                        </div>
+                    </div>
+                    <div class="victory-actions">
+                        <button id="btnCloseWinner" type="button" class="btn-ghost-action">Lihat Papan Skor</button>
+                        <button id="btnReplayMatch" type="button" class="btn-ghost-action">Ulangi Match</button>
+                        <button id="btnBackToBracket" type="button" class="btn-primary-action">Lanjut ke Bracket</button>
+                    </div>
+                </div>
+
+                <!-- Exit Clean Broadcast Mode Pill -->
+                <button id="btnExitBroadcast" type="button" class="broadcast-exit-pill">
+                    <span>KELUAR MODE NOBAR [F / ESC]</span>
+                </button>
+            </section>
+
+            <!-- PITCHSIDE OPERATOR DESK -->
+            <main class="operator-deck">
+                <div class="deck-inner">
+                    <div class="control-zone">
+                        <div class="zone-header">
+                            <div class="zone-title">
+                                <span class="zone-title-bar" id="controlAccentBar"></span>
+                                <span id="deskMatchLabel">PITCHSIDE CONTROL DESK // QF 1</span>
+                            </div>
+                            <div class="up-next-readout" id="upNextReadout">
+                                BERIKUTNYA: <strong>PSG — KICK 1</strong>
+                            </div>
+                        </div>
+
+                        <!-- LIVE MATCH OPERATOR CONTROLS (NORMAL MATCH / EXTRA TIME) -->
+                        <div id="matchControlsPane" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+                            <div class="match-clock-strip">
+                                <div class="clock-readouts">
+                                    <span id="deskFootballClock" class="clock-big">00:00</span>
+                                    <span class="clock-real-sub">
+                                        <span id="deskPhaseLabel">KICK OFF</span> // REAL: <strong id="deskRealCountdown">05:00</strong>
+                                    </span>
+                                </div>
+                                <div class="clock-controls">
+                                    <button id="btnToggleClock" type="button" class="desk-btn gold">MULAI BABAK</button>
+                                    <button id="btnNextPhase" type="button" class="desk-btn">SELESAIKAN BABAK</button>
+                                </div>
+                            </div>
+
+                            <div id="matchDeciderBar" class="match-decider-bar">
+                                <span id="matchDeciderText" class="match-decider-text">SKOR IMBANG — PILIH LANJUTAN</span>
+                                <div style="display:flex; gap:8px;">
+                                    <button id="btnStartET" type="button" class="desk-btn">EXTRA TIME</button>
+                                    <button id="btnStartPenalties" type="button" class="desk-btn gold">ADU PENALTI</button>
+                                </div>
+                            </div>
+
+                            <div class="match-extras-row">
+                                <input id="inputGoalScorer" type="text" maxlength="24" class="scorer-quick-input" placeholder="Pencetak gol (opsional, mis: David da Silva)...">
+                                <div class="mini-chips-group" title="Tambah Injury Time (+menit)">
+                                    <span class="field-label" style="margin-right:2px;">+TIME</span>
+                                    <button type="button" class="mini-action-chip added-chip" data-add="1">+1'</button>
+                                    <button type="button" class="mini-action-chip added-chip" data-add="3">+3'</button>
+                                    <button type="button" class="mini-action-chip added-chip" data-add="5">+5'</button>
+                                </div>
+                                <div class="mini-chips-group" title="Catat Kartu Merah">
+                                    <button id="btnRedCardA" type="button" class="mini-action-chip is-red">+RED A</button>
+                                    <button id="btnRedCardB" type="button" class="mini-action-chip is-red">+RED B</button>
+                                </div>
+                            </div>
+
+                            <div class="goal-trigger-grid">
+                                <button id="btnMatchGoalA" type="button" class="trigger-btn trigger-team-goal">
+                                    <div class="trigger-text">
+                                        <span id="btnMatchGoalALabel" class="trigger-label">+ GOL PSG</span>
+                                        <span class="trigger-sub" id="btnMatchGoalASub">CATAT GOL MENIT SKALA 90'</span>
+                                    </div>
+                                    <span class="keycap">A</span>
+                                </button>
+
+                                <button id="btnMatchGoalB" type="button" class="trigger-btn trigger-team-goal">
+                                    <div class="trigger-text">
+                                        <span id="btnMatchGoalBLabel" class="trigger-label">+ GOL ARS</span>
+                                        <span class="trigger-sub" id="btnMatchGoalBSub">CATAT GOL MENIT SKALA 90'</span>
+                                    </div>
+                                    <span class="keycap">D</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- PENALTY SHOOTOUT OPERATOR CONTROLS -->
+                        <div id="penaltyControlsPane" class="trigger-grid">
+                            <button id="btnGoal" type="button" class="trigger-btn trigger-goal">
+                                <div class="trigger-text">
+                                    <span class="trigger-label">GOL</span>
+                                    <span class="trigger-sub">CONVERTED (O)</span>
+                                </div>
+                                <div class="trigger-right">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="8"/>
+                                    </svg>
+                                    <span class="keycap">G</span>
+                                </div>
+                            </button>
+
+                            <button id="btnMiss" type="button" class="trigger-btn trigger-miss">
+                                <div class="trigger-text">
+                                    <span class="trigger-label">GAGAL</span>
+                                    <span class="trigger-sub">SAVED / MISSED (X)</span>
+                                </div>
+                                <div class="trigger-right">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="square" aria-hidden="true">
+                                        <path d="M6 6l12 12M18 6L6 18"/>
+                                    </svg>
+                                    <span class="keycap">X</span>
+                                </div>
+                            </button>
+                        </div>
+
+                        <div class="secondary-bar">
+                            <div id="firstKickerGroup" class="first-kicker-group">
+                                <span class="field-label">Tendang Duluan</span>
+                                <div class="segmented-switch">
+                                    <button id="btnFirstA" type="button" class="seg-btn active-ucl">PSG</button>
+                                    <button id="btnFirstB" type="button" class="seg-btn">ARS</button>
+                                </div>
+                            </div>
+
+                            <div class="action-cluster">
+                                <button id="btnDeskBracket" type="button" class="desk-btn">
+                                    <span id="deskBackBtnLabel">KE BRACKET</span>
+                                </button>
+                                <button id="btnUndo" type="button" class="desk-btn" disabled title="Batalkan tendangan terakhir (Z)">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                                        <path d="M3 10h10a8 8 0 0 1 8 8v2M3 10l6 6M3 10l6-6"/>
+                                    </svg>
+                                    <span>UNDO</span>
+                                </button>
+                                <button id="btnResetMatch" type="button" class="desk-btn danger" disabled title="Reset match ini">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                                        <path d="M4 4v5h5M20 20v-5h-5"/>
+                                        <path d="M20.49 9A9 9 0 0 0 5.64 5.64L4 9m16 6-1.64 3.36A9 9 0 0 1 3.51 15"/>
+                                    </svg>
+                                    <span>RESET MATCH</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ledger-zone">
+                        <div class="zone-header">
+                            <div class="zone-title">
+                                <span id="ledgerTitle">SHOOTOUT LEDGER</span>
+                            </div>
+                            <span class="up-next-readout" id="historyCount">0 KICKS</span>
+                        </div>
+
+                        <div class="ledger-table-wrap">
+                            <table class="ledger-table">
+                                <thead>
+                                    <tr>
+                                        <th class="col-round">RND</th>
+                                        <th class="col-team" id="ledgerHeadA">PSG</th>
+                                        <th class="col-team" id="ledgerHeadB">ARS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ledgerBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+    </div>
+
+    <!-- ====================================================================
+         MODAL 1: 3-STEP TOURNAMENT CREATION WIZARD
+         Step 1: Mode & Identity -> Step 2: Match & Leg Rules -> Step 3: Teams
+         ==================================================================== -->
+    <div id="tournamentModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tournamentModalTitle">
+        <div class="modal-panel wide">
+            <div class="modal-head">
+                <h3 id="tournamentModalTitle" class="modal-title">Buat / Atur Turnamen</h3>
+                <button id="btnCloseTournamentModal" type="button" class="modal-close" aria-label="Tutup">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path d="M6 6l12 12M18 6L6 18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="wizard-steps" id="wizardSteps">
+                <div class="wizard-step-pill active" data-step="1">1. FORMAT &amp; TEMA</div>
+                <div class="wizard-step-pill" data-step="2">2. ATURAN MATCH &amp; LEG</div>
+                <div class="wizard-step-pill" data-step="3">3. DAFTAR TIM</div>
+            </div>
+
+            <form id="tournamentForm">
+                <!-- STEP 1: FORMAT & IDENTITY -->
+                <div id="wizardStep1">
+                    <div class="mode-cards-grid" id="modeCardsGrid">
+                        <button type="button" class="mode-card selected" data-mode="knockout">
+                            <span class="mode-card-title">KNOCKOUT</span>
+                            <span class="mode-card-desc">Bagan fase gugur modular 1–16 tim, 1 Leg atau 2 Leg Home/Away, otomatis BYE.</span>
+                        </button>
+                        <button type="button" class="mode-card" data-mode="group_knockout">
+                            <span class="mode-card-title">FASE GRUP + GUGUR</span>
+                            <span class="mode-card-desc">Ala UCL / Piala Dunia: 2 atau 4 grup, juara &amp; runner-up lolos ke Bracket.</span>
+                        </button>
+                        <button type="button" class="mode-card" data-mode="league">
+                            <span class="mode-card-title">LIGA PENUH</span>
+                            <span class="mode-card-desc">Ala BRI Liga 1 / Premier League: klasemen round-robin penuh (1 atau 2 putaran).</span>
+                        </button>
+                    </div>
+
+                    <div class="setup-grid">
+                        <div class="input-group">
+                            <label for="inputTournamentName">Nama Turnamen (Tampil di Header &amp; LED Stadion)</label>
+                            <input id="inputTournamentName" type="text" maxlength="42" required class="text-input" placeholder="Misal: UEFA CHAMPIONS LEAGUE 2026">
+                        </div>
+                        <div class="input-group">
+                            <label>Tema Siaran</label>
+                            <div class="segmented-switch" id="wizardThemeSelector">
+                                <button type="button" class="seg-btn active-ucl" data-theme="ucl">UCL</button>
+                                <button type="button" class="seg-btn" data-theme="liga1">LIGA 1</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 2: MATCH, TIMER, LEG & SIZE RULES -->
+                <div id="wizardStep2" class="hidden">
+                    <div class="wizard-rule-grid">
+                        <div class="rule-box">
+                            <label class="field-label">Mode Pertandingan</label>
+                            <div class="segmented-switch" id="playModeSelector">
+                                <button type="button" class="seg-btn active-ucl" data-play="match">MATCH NORMAL</button>
+                                <button type="button" class="seg-btn" data-play="penalties">ADU PENALTI SAJA</button>
+                            </div>
+                            <span class="rule-hint">Match Normal menggunakan jam skala 45 menit/babak (Babak 1: 1'-45', Babak 2: 46'-90').</span>
+                        </div>
+
+                        <div class="rule-box" id="halfDurationBox">
+                            <label class="field-label" for="inputHalfMinutes">Durasi Real per Babak (Menit)</label>
+                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <input id="inputHalfMinutes" type="number" min="1" max="45" value="5" class="text-input" style="width:74px; text-align:center;">
+                                <button type="button" class="preset-chip half-chip" data-min="2">2m</button>
+                                <button type="button" class="preset-chip half-chip" data-min="5">5m</button>
+                                <button type="button" class="preset-chip half-chip" data-min="10">10m</button>
+                                <button type="button" class="preset-chip half-chip" data-min="45">45m</button>
+                            </div>
+                            <span class="rule-hint" id="halfScaleHint">5 menit real = 45 menit bola (1 menit real ≈ 9 menit bola).</span>
+                        </div>
+
+                        <div class="rule-box">
+                            <label class="field-label" for="inputSizeNumber">Jumlah Tim (Maks 20)</label>
+                            <div class="team-count-stepper" style="height:36px;">
+                                <button id="btnDraftSizeMinus" type="button" class="stepper-btn" aria-label="Kurangi jumlah tim">-</button>
+                                <input id="inputSizeNumber" type="number" min="1" max="20" value="8" class="size-stepper-input">
+                                <button id="btnDraftSizePlus" type="button" class="stepper-btn" aria-label="Tambah jumlah tim">+</button>
+                            </div>
+                            <div class="size-quick-chips" id="sizeQuickChips">
+                                <button type="button" class="preset-chip" data-size="4">4</button>
+                                <button type="button" class="preset-chip" data-size="6">6</button>
+                                <button type="button" class="preset-chip" data-size="8">8</button>
+                                <button type="button" class="preset-chip" data-size="12">12</button>
+                                <button type="button" class="preset-chip" data-size="16">16</button>
+                                <button type="button" class="preset-chip" data-size="20">20</button>
+                            </div>
+                            <div id="sizeStructureNote" class="size-structure-note">8 TIM → BAGAN 8 SLOT PENUH</div>
+                        </div>
+
+                        <div class="rule-box">
+                            <label class="field-label">Format Leg, Grup &amp; Penentuan</label>
+                            <div id="groupConfigBox" class="hidden" style="display:flex; flex-direction:column; gap:8px; padding-bottom:6px; border-bottom:1px solid var(--border-hairline);">
+                                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                                    <span class="field-label">Jumlah Grup (2–6)</span>
+                                    <div class="team-count-stepper" style="height:28px;">
+                                        <button id="btnGroupMinus" type="button" class="stepper-btn">-</button>
+                                        <span id="groupCountVal" class="stepper-val" style="min-width:62px; font-size:13px;">2 GRUP</span>
+                                        <button id="btnGroupPlus" type="button" class="stepper-btn">+</button>
+                                    </div>
+                                </div>
+                                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                                    <span class="field-label">Lolos Otomatis / Grup</span>
+                                    <div class="segmented-switch" id="qualifyPerGroupSelector">
+                                        <button type="button" class="seg-btn" data-qper="1">POS 1</button>
+                                        <button type="button" class="seg-btn active-ucl" data-qper="2">TOP 2</button>
+                                    </div>
+                                </div>
+                                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                                    <span class="field-label" id="bestExtraLabel">Runner-Up Terbaik</span>
+                                    <div class="team-count-stepper" style="height:28px;">
+                                        <button id="btnExtraMinus" type="button" class="stepper-btn">-</button>
+                                        <span id="bestExtraVal" class="stepper-val" style="min-width:54px; font-size:13px;">0 TIM</span>
+                                        <button id="btnExtraPlus" type="button" class="stepper-btn">+</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <label class="toggle-check" id="twoLegRow">
+                                <input id="inputTwoLeg" type="checkbox">
+                                <span>Knockout 2 Leg (Home &amp; Away + Agregat)</span>
+                            </label>
+                            <label class="toggle-check hidden" id="homeAwayLeagueRow">
+                                <input id="inputHomeAwayLeague" type="checkbox">
+                                <span>2 Putaran (Home &amp; Away)</span>
+                            </label>
+                            <label class="toggle-check" id="extraTimeRow">
+                                <input id="inputExtraTime" type="checkbox" checked>
+                                <span>Extra Time (15'+15') sebelum Adu Penalti</span>
+                            </label>
+                            <label class="toggle-check" id="thirdPlaceRow">
+                                <input id="inputThirdPlace" type="checkbox" checked>
+                                <span>Perebutan Juara 3 (3rd Place)</span>
+                            </label>
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:2px;">
+                                <span class="field-label">Tendangan Penalti Reguler</span>
+                                <div class="segmented-switch" id="kicksSelector">
+                                    <button type="button" class="seg-btn" data-kicks="3">3</button>
+                                    <button type="button" class="seg-btn active-ucl" data-kicks="5">5</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 3: TEAM ROSTER -->
+                <div id="wizardStep3" class="hidden">
+                    <div class="preset-row">
+                        <span class="field-label" style="margin-right:6px;">Isi Daftar Tim:</span>
+                        <button type="button" class="preset-chip" id="btnPresetUCL">Klub UCL</button>
+                        <button type="button" class="preset-chip" id="btnPresetLiga1">Klub Liga 1</button>
+                        <button type="button" class="preset-chip" id="btnPresetTimnas">Timnas</button>
+                        <button type="button" class="preset-chip" id="btnShuffleDraft">Acak Urutan</button>
+                        <label class="toggle-check" id="startEmptyOption" style="margin-left:auto;">
+                            <input id="inputStartEmpty" type="checkbox">
+                            <span>Mulai Bracket Kosong</span>
+                        </label>
+                    </div>
+
+                    <div class="roster-grid" id="rosterEditorGrid"></div>
+                </div>
+
+                <div class="modal-footer" style="justify-content:space-between;">
+                    <button id="btnWizardPrev" type="button" class="btn-ghost-action hidden">Kembali</button>
+                    <div style="display:flex; gap:10px; margin-left:auto;">
+                        <button id="btnCancelTournamentModal" type="button" class="btn-ghost-action">Batal</button>
+                        <button id="btnWizardNext" type="button" class="btn-primary-action">Lanjut</button>
+                        <button id="btnWizardSubmit" type="submit" class="btn-primary-action hidden">Buat Turnamen</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ====================================================================
+         MODAL 2: EDIT TIM MATCH AKTIF (STADIUM LIVE)
+         ==================================================================== -->
+    <div id="teamSettingsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="teamSettingsTitle">
+        <div class="modal-panel">
+            <div class="modal-head">
+                <h3 id="teamSettingsTitle" class="modal-title">Edit Tim Pertandingan</h3>
+                <button id="btnCloseTeamModal" type="button" class="modal-close" aria-label="Tutup">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path d="M6 6l12 12M18 6L6 18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="teamSettingsForm">
+                <div style="background:#070b12; border:1px solid var(--border-hairline); padding:14px; margin-bottom:14px;">
+                    <span class="field-label" style="display:block; margin-bottom:10px;">TIM A (KIRI)</span>
+                    <div style="display:grid; grid-template-columns:1fr 74px 44px; gap:10px; align-items:end;">
+                        <div class="input-group">
+                            <label for="inputNameA">Nama Tim</label>
+                            <input id="inputNameA" type="text" maxlength="20" required class="text-input">
+                        </div>
+                        <div class="input-group">
+                            <label for="inputAbbrA">Kode</label>
+                            <input id="inputAbbrA" type="text" maxlength="3" required class="text-input abbr">
+                        </div>
+                        <div class="input-group">
+                            <label for="inputColorA">Warna</label>
+                            <input id="inputColorA" type="color" class="color-input">
+                        </div>
+                    </div>
+                </div>
+
+                <div style="background:#070b12; border:1px solid var(--border-hairline); padding:14px;">
+                    <span class="field-label" style="display:block; margin-bottom:10px;">TIM B (KANAN)</span>
+                    <div style="display:grid; grid-template-columns:1fr 74px 44px; gap:10px; align-items:end;">
+                        <div class="input-group">
+                            <label for="inputNameB">Nama Tim</label>
+                            <input id="inputNameB" type="text" maxlength="20" required class="text-input">
+                        </div>
+                        <div class="input-group">
+                            <label for="inputAbbrB">Kode</label>
+                            <input id="inputAbbrB" type="text" maxlength="3" required class="text-input abbr">
+                        </div>
+                        <div class="input-group">
+                            <label for="inputColorB">Warna</label>
+                            <input id="inputColorB" type="color" class="color-input">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button id="btnCancelTeamModal" type="button" class="btn-ghost-action">Batal</button>
+                    <button type="submit" class="btn-primary-action">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ====================================================================
+         MODAL 3: KONFIRMASI RESET (MATCH ATAU TURNAMEN)
+         ==================================================================== -->
+    <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+        <div class="modal-panel" style="max-width: 390px; border-top-color: var(--signal-miss);">
+            <div class="modal-head">
+                <h3 id="confirmTitle" class="modal-title">Konfirmasi Reset</h3>
+                <button id="btnCloseConfirmX" type="button" class="modal-close" aria-label="Tutup">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path d="M6 6l12 12M18 6L6 18"/>
+                    </svg>
+                </button>
+            </div>
+            <p id="confirmBody" style="font-size: 13px; color: var(--ink-secondary); line-height: 1.5; margin-bottom: 8px;">
+                Apakah kamu yakin ingin mereset data ini?
+            </p>
+            <div class="modal-footer">
+                <button id="btnCancelConfirm" type="button" class="btn-ghost-action">Batal</button>
+                <button id="btnAcceptConfirm" type="button" class="btn-primary-action" style="background: var(--signal-miss); color: #ffffff;">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====================================================================
+         MODAL 4: DATABASE TIM & THESPORTSDB PICKER (MODULAR SLOT FILLER)
+         ==================================================================== -->
+    <div id="teamPickerModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="teamPickerTitle">
+        <div class="modal-panel wide">
+            <div class="modal-head">
+                <div>
+                    <h3 id="teamPickerTitle" class="modal-title">Pilih Tim dari Database</h3>
+                    <span id="teamPickerSlotLabel" class="field-label">SLOT: QF 1 — TIM A</span>
+                </div>
+                <button id="btnClosePickerModal" type="button" class="modal-close" aria-label="Tutup">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path d="M6 6l12 12M18 6L6 18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="picker-tabs" id="pickerTabs">
+                <button type="button" class="picker-tab active" data-tab="liga1">LIGA 1</button>
+                <button type="button" class="picker-tab" data-tab="ucl">UCL / EROPA</button>
+                <button type="button" class="picker-tab" data-tab="national">TIMNAS</button>
+                <button type="button" class="picker-tab" data-tab="online">CARI ONLINE (API)</button>
+                <button type="button" class="picker-tab" data-tab="custom">+ TIM KUSTOM</button>
+            </div>
+
+            <!-- Browse / Search Section -->
+            <div id="pickerBrowseSection">
+                <div class="picker-search-row">
+                    <input id="pickerSearchInput" type="text" class="text-input" placeholder="Cari nama klub atau kode tim...">
+                    <button id="btnPickerSearch" type="button" class="btn-primary-action hidden" style="padding:0 16px; height:36px;">CARI</button>
+                </div>
+
+                <div id="pickerOnlineLeagues" class="picker-online-leagues hidden"></div>
+                <div id="pickerStatus" class="picker-status">16 TIM TERSEDIA</div>
+                <div id="pickerGrid" class="picker-grid"></div>
+            </div>
+
+            <!-- Custom Team Section -->
+            <form id="pickerCustomForm" class="picker-custom-form hidden">
+                <div style="display:grid; grid-template-columns:1fr 84px 48px; gap:10px; align-items:end;">
+                    <div class="input-group">
+                        <label for="customTeamName">Nama Tim</label>
+                        <input id="customTeamName" type="text" maxlength="24" required class="text-input" placeholder="Misal: Garuda FC">
+                    </div>
+                    <div class="input-group">
+                        <label for="customTeamAbbr">Kode (3)</label>
+                        <input id="customTeamAbbr" type="text" maxlength="3" required class="text-input abbr" placeholder="GRD">
+                    </div>
+                    <div class="input-group">
+                        <label for="customTeamColor">Warna</label>
+                        <input id="customTeamColor" type="color" value="#dc2626" class="color-input">
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label for="customTeamBadge">URL Logo / Crest PNG (Opsional)</label>
+                    <input id="customTeamBadge" type="url" class="text-input" placeholder="https://...">
+                </div>
+                <div style="display:flex; justify-content:flex-end;">
+                    <button type="submit" class="btn-primary-action">Masukkan ke Slot</button>
+                </div>
+            </form>
+
+            <div class="modal-footer" style="justify-content:space-between;">
+                <button id="btnClearSlot" type="button" class="desk-btn danger">KOSONGKAN SLOT</button>
+                <button id="btnCancelPicker" type="button" class="btn-ghost-action">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====================================================================
+         MODAL 5: EDIT ATURAN TURNAMEN AKTIF (TANPA RESET SKOR)
+         ==================================================================== -->
+    <div id="editRulesModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editRulesTitle">
+        <div class="modal-panel">
+            <div class="modal-head">
+                <div>
+                    <h3 id="editRulesTitle" class="modal-title">Edit Aturan Turnamen</h3>
+                    <span class="field-label">PROGRES SKOR &amp; KLASEMEN TETAP AMAN</span>
+                </div>
+                <button id="btnCloseEditRules" type="button" class="modal-close" aria-label="Tutup">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path d="M6 6l12 12M18 6L6 18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="editRulesForm" style="display:flex; flex-direction:column; gap:14px;">
+                <div class="input-group">
+                    <label for="editTournamentName">Nama Turnamen</label>
+                    <input id="editTournamentName" type="text" maxlength="42" required class="text-input">
+                </div>
+
+                <div class="rule-box" id="editPlayModeBox">
+                    <label class="field-label">Mode Pertandingan (Knockout)</label>
+                    <div class="segmented-switch" id="editPlayModeSelector">
+                        <button type="button" class="seg-btn" data-play="match">MATCH NORMAL</button>
+                        <button type="button" class="seg-btn" data-play="penalties">ADU PENALTI SAJA</button>
+                    </div>
+                </div>
+
+                <div class="rule-box" id="editHalfMinutesBox">
+                    <label class="field-label" for="editHalfMinutes">Durasi Real per Babak (Menit)</label>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <input id="editHalfMinutes" type="number" min="1" max="45" value="5" class="text-input" style="width:74px; text-align:center;">
+                        <button type="button" class="preset-chip edit-half-chip" data-min="2">2m</button>
+                        <button type="button" class="preset-chip edit-half-chip" data-min="3">3m</button>
+                        <button type="button" class="preset-chip edit-half-chip" data-min="5">5m</button>
+                        <button type="button" class="preset-chip edit-half-chip" data-min="10">10m</button>
+                        <button type="button" class="preset-chip edit-half-chip" data-min="45">45m</button>
+                    </div>
+                    <span class="rule-hint" id="editHalfHint">Berlaku untuk seluruh pertandingan yang belum dimulai.</span>
+                </div>
+
+                <div class="rule-box">
+                    <label class="toggle-check" id="editExtraTimeRow">
+                        <input id="editExtraTime" type="checkbox">
+                        <span>Extra Time (15'+15') sebelum Adu Penalti</span>
+                    </label>
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                        <span class="field-label">Tendangan Penalti Reguler</span>
+                        <div class="segmented-switch" id="editKicksSelector">
+                            <button type="button" class="seg-btn" data-kicks="3">3</button>
+                            <button type="button" class="seg-btn" data-kicks="5">5</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button id="btnCancelEditRules" type="button" class="btn-ghost-action">Batal</button>
+                    <button type="submit" class="btn-primary-action">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ====================================================================
+         MODAL 6: QUICK SCORE (INPUT SKOR CEPAT DI JADWAL LIGA / GRUP)
+         ==================================================================== -->
+    <div id="quickScoreModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="quickScoreTitle">
+        <div class="modal-panel" style="max-width:440px;">
+            <div class="modal-head">
+                <div>
+                    <h3 id="quickScoreTitle" class="modal-title">Input Skor Cepat</h3>
+                    <span id="quickScoreSub" class="field-label">MATCHDAY 1</span>
+                </div>
+                <button id="btnCloseQuickScore" type="button" class="modal-close" aria-label="Tutup">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+            </div>
+            <form id="quickScoreForm">
+                <div class="quick-score-box">
+                    <span id="qsTeamA" class="quick-score-team">PSG</span>
+                    <input id="qsInputA" type="number" min="0" max="99" value="0" required class="quick-score-input">
+                    <span style="font-family:var(--font-display); font-size:22px; color:var(--ink-muted);">-</span>
+                    <input id="qsInputB" type="number" min="0" max="99" value="0" required class="quick-score-input">
+                    <span id="qsTeamB" class="quick-score-team" style="text-align:right;">ARS</span>
+                </div>
+                <div class="modal-footer">
+                    <button id="btnCancelQuickScore" type="button" class="btn-ghost-action">Batal</button>
+                    <button type="submit" class="btn-primary-action">Simpan Skor</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ====================================================================
+         MODAL 7: TOP SKOR TURNAMEN (GOLDEN BOOT)
+         ==================================================================== -->
+    <div id="topScorersModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="topScorersTitle">
+        <div class="modal-panel" style="max-width:520px;">
+            <div class="modal-head">
+                <div>
+                    <h3 id="topScorersTitle" class="modal-title">Top Skor Turnamen</h3>
+                    <span class="field-label">GOLDEN BOOT LEADERBOARD</span>
+                </div>
+                <button id="btnCloseTopScorers" type="button" class="modal-close" aria-label="Tutup">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+            </div>
+            <div id="topScorersBody"></div>
+            <div class="modal-footer">
+                <button id="btnCloseTopScorersFoot" type="button" class="btn-ghost-action">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====================================================================
+         MODAL 8: MANAJER TURNAMEN TERSIMPAN + EXPORT / IMPORT JSON
+         ==================================================================== -->
+    <div id="libraryModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="libraryTitle">
+        <div class="modal-panel wide" style="max-width:600px;">
+            <div class="modal-head">
+                <div>
+                    <h3 id="libraryTitle" class="modal-title">Turnamen Tersimpan</h3>
+                    <span class="field-label">MULTI-SAVE SLOTS &amp; BACKUP JSON</span>
+                </div>
+                <button id="btnCloseLibrary" type="button" class="modal-close" aria-label="Tutup">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+            </div>
+
+            <div id="libraryList" class="library-list"></div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding-top:12px; border-top:1px solid var(--border-hairline);">
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button id="btnExportJSON" type="button" class="desk-btn gold">EXPORT .JSON</button>
+                    <button id="btnDownloadTemplate" type="button" class="desk-btn" title="Unduh template JSON ringan untuk diedit manual">TEMPLATE .JSON</button>
+                    <label class="desk-btn" style="cursor:pointer;">
+                        <span>IMPORT .JSON</span>
+                        <input id="inputImportJSON" type="file" accept=".json,application/json" style="display:none;">
+                    </label>
+                </div>
+                <button id="btnCloseLibraryFoot" type="button" class="btn-ghost-action">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modular Scripts (classic order so index.html works both via HTTP & file://) -->
+    <script src="js/audio.js"></script>
+    <script src="js/match.js"></script>
+    <script src="js/shootout.js"></script>
+    <script src="js/teams.js"></script>
+    <script src="js/league.js"></script>
+    <script src="js/bracket.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
