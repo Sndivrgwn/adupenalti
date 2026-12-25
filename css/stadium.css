@@ -559,8 +559,8 @@
 }
 
 .l1-badge-img {
-    width: 26px;
-    height: 26px;
+    width: 44px;
+    height: 44px;
     object-fit: contain;
     display: block;
 }
@@ -721,20 +721,21 @@
 }
 
 .l1-team-col { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
-.l1-team-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+.l1-team-head { display: flex; align-items: center; gap: 14px; padding: 12px 18px; }
 .l1-team-col.team-b .l1-team-head { flex-direction: row-reverse; text-align: right; }
-.l1-color-bar { width: 5px; height: 40px; flex-shrink: 0; }
+.l1-color-bar { width: 6px; height: 56px; flex-shrink: 0; }
 
 .l1-abbr-box {
-    width: 52px;
-    height: 40px;
+    width: 62px;
+    height: 56px;
+    padding: 5px;
     background: #142240;
     border: 1px solid rgba(255, 255, 255, 0.16);
     display: flex;
     align-items: center;
     justify-content: center;
     font-family: var(--font-display);
-    font-size: 21px;
+    font-size: 25px;
     font-weight: 800;
     letter-spacing: 0.06em;
     color: #ffffff;
@@ -745,7 +746,7 @@
 
 .l1-team-name {
     font-family: var(--font-display);
-    font-size: 22px;
+    font-size: clamp(24px, 2.5vw, 34px);
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -753,7 +754,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    line-height: 1.1;
+    line-height: 1.05;
 }
 
 .l1-kicking-flag {
@@ -2004,6 +2005,13 @@ body.clean-broadcast .broadcast-exit-pill {
     flex-shrink: 0;
 }
 
+.live-team-badge {
+    width: 17px;
+    height: 17px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
 .live-team-name {
     font-family: var(--font-ui);
     font-size: 12px;
@@ -2192,9 +2200,10 @@ body.clean-broadcast .broadcast-exit-pill {
     .l1-score-sep { font-size: 16px; }
     .l1-mobile-score { display: none; }
     .l1-team-head { padding: 7px 8px; gap: 6px; }
-    .l1-color-bar { width: 4px; height: 26px; }
-    .l1-abbr-box { width: 34px; height: 26px; font-size: 14px; }
-    .l1-team-name { font-size: 13px; }
+    .l1-color-bar { width: 4px; height: 28px; }
+    .l1-abbr-box { width: 34px; height: 28px; padding: 2px; font-size: 14px; }
+    .l1-badge-img { width: 22px; height: 22px; }
+    .l1-team-name { font-size: 14px; }
     .l1-kicking-flag { display: none; }
     .l1-pips-row { padding: 5px 8px; gap: 4px; }
     .l1-pip { width: 20px; height: 20px; font-size: 9px; }

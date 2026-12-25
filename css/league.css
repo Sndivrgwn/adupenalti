@@ -22,12 +22,25 @@
     gap: 24px;
 }
 
-/* Full League Layout: Standings Left, Fixtures Right */
+/* Full League & Collective Group Stage Split Layout */
 .league-split {
     display: grid;
     grid-template-columns: 1.25fr 1fr;
     gap: 22px;
     align-items: start;
+}
+
+.league-split.group-stage-split {
+    grid-template-columns: 1.45fr 1fr;
+}
+
+.sticky-fixtures-panel {
+    position: sticky;
+    top: 66px;
+}
+
+.group-collective-fixtures {
+    max-height: calc(100vh - 220px);
 }
 
 /* Group Stage Grid: 2 Columns of Group Blocks */
@@ -278,6 +291,13 @@
 .fixture-team.away {
     justify-content: flex-end;
     text-align: right;
+}
+
+.fixture-badge {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+    flex-shrink: 0;
 }
 
 .fixture-team-name {

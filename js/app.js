@@ -660,15 +660,24 @@
             : 'VS';
         const ctaText = m.completed ? 'FT / LIHAT' : (isLive ? 'LIVE' : 'MAIN');
 
+        const badgeA = m.teamA.badge
+            ? `<img class="fixture-badge" src="${m.teamA.badge}" alt="" loading="lazy" onerror="this.style.display='none'">`
+            : '';
+        const badgeB = m.teamB.badge
+            ? `<img class="fixture-badge" src="${m.teamB.badge}" alt="" loading="lazy" onerror="this.style.display='none'">`
+            : '';
+
         row.innerHTML = `
-            <div class="fixture-team">
-                <span class="standings-color" style="background:${m.teamA.color}; height:14px;"></span>
+            <div class="fixture-team" title="${m.teamA.name}">
+                <span class="standings-color" style="background:${m.teamA.color}; height:16px;"></span>
+                ${badgeA}
                 <span class="fixture-team-name">${m.teamA.abbr}</span>
             </div>
             <div class="fixture-score-pill">${scoreText}</div>
-            <div class="fixture-team away">
+            <div class="fixture-team away" title="${m.teamB.name}">
                 <span class="fixture-team-name">${m.teamB.abbr}</span>
-                <span class="standings-color" style="background:${m.teamB.color}; height:14px;"></span>
+                ${badgeB}
+                <span class="standings-color" style="background:${m.teamB.color}; height:16px;"></span>
             </div>
             <div class="fixture-actions-cell">
                 <button type="button" class="fixture-quick-btn" title="Input skor akhir cepat">SKOR</button>
@@ -897,8 +906,12 @@
                 : (bestExtra > 0 ? `TOP ${qPer} + ${bestExtra} PERINGKAT 3 TERBAIK` : `TOP ${qPer} LOLOS`));
         el.leagueModePill.textContent = `${tournament.groupCount} ${tournament.matchesPerTeam > 0 ? 'WILAYAH' : 'GRUP'} • ${qualDesc}`;
 
-        const grid = document.createElement('div');
-        grid.className = 'groups-grid';
+        const split = document.createElement('div');
+        split.className = 'league-split group-stage-split';
+
+        // Left: Clean Standings-Only Group Cards (2 columns)
+        const leftCol = document.createElement('div');
+        leftCol.className = 'groups-grid';
 
         tournament.groups.forEach((g) => {
             const block = document.createElement('div');
@@ -912,55 +925,81 @@
                 </div>
                 ${buildStandingsTableHTML(rows, qPer, false, extraQualNames)}
             `;
-
-            // Paginate by Matchday if group has > 16 fixtures (e.g. ACLE 48 matches across 8 MDs)
-            const maxMd = g.fixtures.reduce((acc, f) => Math.max(acc, f.matchday), 1);
-            if (g.fixtures.length > 16 && maxMd > 1) {
-                if (!ui.selectedGroupMds[g.id] || ui.selectedGroupMds[g.id] > maxMd) {
-                    const nextUnplayed = g.fixtures.find((f) => !f.completed);
-                    ui.selectedGroupMds[g.id] = nextUnplayed ? nextUnplayed.matchday : 1;
-                }
-                const curMd = ui.selectedGroupMds[g.id];
-                const mdBar = document.createElement('div');
-                mdBar.className = 'matchday-bar';
-
-                const pBtn = document.createElement('button');
-                pBtn.type = 'button'; pBtn.className = 'tool-btn'; pBtn.style.height = '26px'; pBtn.textContent = '< PREV';
-                pBtn.disabled = curMd <= 1;
-                pBtn.addEventListener('click', () => { ui.selectedGroupMds[g.id] = Math.max(1, curMd - 1); renderLeagueOrGroups(); });
-
-                const sel = document.createElement('select');
-                sel.className = 'md-select';
-                for (let md = 1; md <= maxMd; md++) {
-                    const opt = document.createElement('option');
-                    opt.value = md; opt.textContent = `MD ${md} / ${maxMd}`;
-                    if (md === curMd) opt.selected = true;
-                    sel.appendChild(opt);
-                }
-                sel.addEventListener('change', () => { ui.selectedGroupMds[g.id] = Number(sel.value); renderLeagueOrGroups(); });
-
-                const nBtn = document.createElement('button');
-                nBtn.type = 'button'; nBtn.className = 'tool-btn'; nBtn.style.height = '26px'; nBtn.textContent = 'NEXT >';
-                nBtn.disabled = curMd >= maxMd;
-                nBtn.addEventListener('click', () => { ui.selectedGroupMds[g.id] = Math.min(maxMd, curMd + 1); renderLeagueOrGroups(); });
-
-                mdBar.appendChild(pBtn); mdBar.appendChild(sel); mdBar.appendChild(nBtn);
-                block.appendChild(mdBar);
-
-                const fixWrap = document.createElement('div');
-                fixWrap.className = 'group-fixtures-wrap';
-                g.fixtures.filter((m) => m.matchday === curMd).forEach((m) => fixWrap.appendChild(buildFixtureRow(m)));
-                block.appendChild(fixWrap);
-            } else {
-                const fixWrap = document.createElement('div');
-                fixWrap.className = 'group-fixtures-wrap';
-                g.fixtures.forEach((m) => fixWrap.appendChild(buildFixtureRow(m)));
-                block.appendChild(fixWrap);
-            }
-            grid.appendChild(block);
+            leftCol.appendChild(block);
         });
+        split.appendChild(leftCol);
 
-        el.leagueBody.appendChild(grid);
+        // Right: Collective Matchday Fixtures Panel (grouped by Group A, Group B, ...)
+        const globalMaxMd = tournament.groups.reduce((acc, g) => {
+            const m = g.fixtures.reduce((a, f) => Math.max(a, f.matchday), 1);
+            return Math.max(acc, m);
+        }, 1);
+
+        if (!ui.selectedGroupMds._global || ui.selectedGroupMds._global > globalMaxMd) {
+            let firstUnplayedMd = globalMaxMd;
+            let foundUnplayed = false;
+            tournament.groups.forEach((g) => {
+                const u = g.fixtures.find((f) => !f.completed);
+                if (u && (!foundUnplayed || u.matchday < firstUnplayedMd)) {
+                    firstUnplayedMd = u.matchday;
+                    foundUnplayed = true;
+                }
+            });
+            ui.selectedGroupMds._global = foundUnplayed ? firstUnplayedMd : 1;
+        }
+        const curMd = ui.selectedGroupMds._global;
+
+        const fixBlock = document.createElement('div');
+        fixBlock.className = 'panel-block sticky-fixtures-panel';
+
+        const headDiv = document.createElement('div');
+        headDiv.className = 'panel-block-head';
+        headDiv.innerHTML = `<span class="panel-block-title">JADWAL PERTANDINGAN</span><span class="panel-block-sub">MATCHDAY ${curMd} / ${globalMaxMd}</span>`;
+        fixBlock.appendChild(headDiv);
+
+        const mdBar = document.createElement('div');
+        mdBar.className = 'matchday-bar';
+
+        const prevBtn = document.createElement('button');
+        prevBtn.type = 'button'; prevBtn.className = 'tool-btn'; prevBtn.style.height = '28px'; prevBtn.textContent = '< PREV';
+        prevBtn.disabled = curMd <= 1;
+        prevBtn.addEventListener('click', () => { ui.selectedGroupMds._global = Math.max(1, curMd - 1); renderLeagueOrGroups(); });
+
+        const mdSelect = document.createElement('select');
+        mdSelect.className = 'md-select';
+        for (let md = 1; md <= globalMaxMd; md++) {
+            const opt = document.createElement('option');
+            opt.value = md;
+            opt.textContent = `MATCHDAY ${md} / ${globalMaxMd}`;
+            if (md === curMd) opt.selected = true;
+            mdSelect.appendChild(opt);
+        }
+        mdSelect.addEventListener('change', () => { ui.selectedGroupMds._global = Number(mdSelect.value); renderLeagueOrGroups(); });
+
+        const nextBtn = document.createElement('button');
+        nextBtn.type = 'button'; nextBtn.className = 'tool-btn'; nextBtn.style.height = '28px'; nextBtn.textContent = 'NEXT >';
+        nextBtn.disabled = curMd >= globalMaxMd;
+        nextBtn.addEventListener('click', () => { ui.selectedGroupMds._global = Math.min(globalMaxMd, curMd + 1); renderLeagueOrGroups(); });
+
+        mdBar.appendChild(prevBtn);
+        mdBar.appendChild(mdSelect);
+        mdBar.appendChild(nextBtn);
+        fixBlock.appendChild(mdBar);
+
+        const fixWrap = document.createElement('div');
+        fixWrap.className = 'fixtures-wrap group-collective-fixtures';
+        tournament.groups.forEach((g) => {
+            const mdMatches = g.fixtures.filter((m) => m.matchday === curMd);
+            if (!mdMatches.length) return;
+            const divider = document.createElement('div');
+            divider.className = 'matchday-divider';
+            divider.textContent = g.name;
+            fixWrap.appendChild(divider);
+            mdMatches.forEach((m) => fixWrap.appendChild(buildFixtureRow(m)));
+        });
+        fixBlock.appendChild(fixWrap);
+        split.appendChild(fixBlock);
+        el.leagueBody.appendChild(split);
 
         if (bestExtra > 0 && extraTable.length > 0) {
             const extraBlock = document.createElement('div');
@@ -1931,6 +1970,9 @@
                 ? `<span class="live-pts-gain">+${r.livePtsGain}</span>`
                 : '';
             const liveTag = r.isProvisional ? `<span class="live-team-tag">LIVE</span>` : '';
+            const badgeHtml = r.team.badge
+                ? `<img class="live-team-badge" src="${r.team.badge}" alt="" loading="lazy" onerror="this.style.display='none'">`
+                : '';
             return `
                 <tr class="${zoneCls} ${playCls}">
                     <td class="col-pos">${r.rank}</td>
@@ -1938,6 +1980,7 @@
                     <td>
                         <div class="live-team-cell">
                             <span class="live-team-bar" style="background:${r.team.color}"></span>
+                            ${badgeHtml}
                             <span class="live-team-name">${r.team.name}</span>
                             ${liveTag}
                         </div>
@@ -1962,6 +2005,9 @@
             const ptsChip = r.isProvisional && r.livePtsGain > 0
                 ? `<span class="live-pts-gain">+${r.livePtsGain}</span>`
                 : '';
+            const ovBadge = r.team.badge
+                ? `<img class="live-team-badge" src="${r.team.badge}" alt="" loading="lazy" onerror="this.style.display='none'">`
+                : '';
             return `
                 <tr class="${playCls}">
                     <td>${r.rank}</td>
@@ -1969,7 +2015,8 @@
                     <td>
                         <div class="live-team-cell">
                             <span class="live-team-bar" style="background:${r.team.color}"></span>
-                            <span class="live-team-name">${r.team.abbr} ${r.team.name}</span>
+                            ${ovBadge}
+                            <span class="live-team-name">${r.team.name}</span>
                         </div>
                     </td>
                     <td>${r.played}</td>
