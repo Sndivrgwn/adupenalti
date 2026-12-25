@@ -27,7 +27,7 @@
     });
 
     const ui = {
-        view: tournament.mode === 'knockout' ? 'bracket' : 'league', // 'league' | 'bracket' | 'stadium'
+        view: 'lobby', // 'lobby' | 'league' | 'bracket' | 'stadium' | 'stats'
         swapMode: false,
         swapFirstSlot: null,
         victoryDismissed: false,
@@ -287,9 +287,59 @@
         btnTabTimeline: document.getElementById('btnTabTimeline'),
         btnTabLiveStandings: document.getElementById('btnTabLiveStandings'),
         btnTabFormation: document.getElementById('btnTabFormation'),
+        btnTabChant: document.getElementById('btnTabChant'),
         ledgerTimelinePane: document.getElementById('ledgerTimelinePane'),
         ledgerStandingsPane: document.getElementById('ledgerStandingsPane'),
         ledgerFormationPane: document.getElementById('ledgerFormationPane'),
+        ledgerChantPane: document.getElementById('ledgerChantPane'),
+
+        // Game HUD, Lobby, Mobile Nav & Quick Match
+        btnGoLobby: document.getElementById('btnGoLobby'),
+        btnMenuGoLobby: document.getElementById('btnMenuGoLobby'),
+        btnOpenGameMenu: document.getElementById('btnOpenGameMenu'),
+        gameMenuPopover: document.getElementById('gameMenuPopover'),
+        btnToggleBracketManage: document.getElementById('btnToggleBracketManage'),
+        bracketManagePopover: document.getElementById('bracketManagePopover'),
+        btnToggleLeagueManage: document.getElementById('btnToggleLeagueManage'),
+        leagueManagePopover: document.getElementById('leagueManagePopover'),
+        btnPlayNextBracket: document.getElementById('btnPlayNextBracket'),
+
+        lobbyView: document.getElementById('lobbyView'),
+        lobbyContinueMode: document.getElementById('lobbyContinueMode'),
+        lobbyContinueProgress: document.getElementById('lobbyContinueProgress'),
+        lobbyContinueTitle: document.getElementById('lobbyContinueTitle'),
+        lobbyContinueSub: document.getElementById('lobbyContinueSub'),
+        btnLobbyContinue: document.getElementById('btnLobbyContinue'),
+        btnLobbyQuickResume: document.getElementById('btnLobbyQuickResume'),
+        btnLobbyQuickMatch: document.getElementById('btnLobbyQuickMatch'),
+        btnLobbyNewTournament: document.getElementById('btnLobbyNewTournament'),
+        btnLobbyLibrary: document.getElementById('btnLobbyLibrary'),
+
+        mobileBottomNav: document.getElementById('mobileBottomNav'),
+        btnMobLeague: document.getElementById('btnMobLeague'),
+        mobLeagueLabel: document.getElementById('mobLeagueLabel'),
+        btnMobBracket: document.getElementById('btnMobBracket'),
+        btnMobStadium: document.getElementById('btnMobStadium'),
+        btnMobStats: document.getElementById('btnMobStats'),
+
+        quickMatchModal: document.getElementById('quickMatchModal'),
+        btnCloseQuickMatch: document.getElementById('btnCloseQuickMatch'),
+        btnCancelQuickMatch: document.getElementById('btnCancelQuickMatch'),
+        btnStartQuickMatch: document.getElementById('btnStartQuickMatch'),
+        qmModeSelector: document.getElementById('qmModeSelector'),
+        qmPenaltiesOpt: document.getElementById('qmPenaltiesOpt'),
+        qmMatchOpt: document.getElementById('qmMatchOpt'),
+        qmKicksSelector: document.getElementById('qmKicksSelector'),
+        qmHalfSelector: document.getElementById('qmHalfSelector'),
+        btnQmPickA: document.getElementById('btnQmPickA'),
+        btnQmPickB: document.getElementById('btnQmPickB'),
+        qmBarA: document.getElementById('qmBarA'),
+        qmBarB: document.getElementById('qmBarB'),
+        qmBadgeA: document.getElementById('qmBadgeA'),
+        qmBadgeB: document.getElementById('qmBadgeB'),
+        qmNameA: document.getElementById('qmNameA'),
+        qmNameB: document.getElementById('qmNameB'),
+        btnQmRandomize: document.getElementById('btnQmRandomize'),
         liveStandingsBody: document.getElementById('liveStandingsBody'),
         historyCount: document.getElementById('historyCount'),
         ledgerHeadA: document.getElementById('ledgerHeadA'),
@@ -538,7 +588,17 @@
         document.body.classList.toggle('clean-broadcast', ui.cleanBroadcast);
     }
 
+    function closeAllPopovers() {
+        [el.gameMenuPopover, el.bracketManagePopover, el.leagueManagePopover].forEach((pop) => {
+            if (pop) pop.classList.add('hidden');
+        });
+        [el.btnOpenGameMenu, el.btnToggleBracketManage, el.btnToggleLeagueManage].forEach((btn) => {
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+        });
+    }
+
     function setView(viewName) {
+        closeAllPopovers();
         if (viewName !== 'stadium') {
             stopClock();
             setCleanBroadcast(false);
@@ -594,7 +654,7 @@
 
         if (el.selectBroadcastSkin) el.selectBroadcastSkin.value = skin;
         if (el.scorePosLabel) {
-            el.scorePosLabel.textContent = ui.scoreboardPos === 'topleft' ? 'POS: KIRI ATAS' : 'POS: BAWAH';
+            el.scorePosLabel.textContent = ui.scoreboardPos === 'topleft' ? 'KIRI ATAS' : 'BAWAH';
         }
         el.btnThemeUCL.className = 'seg-btn' + (isUCL ? ' active-ucl' : '');
         el.btnThemeLiga1.className = 'seg-btn' + (!isUCL ? ' active-liga1' : '');
@@ -606,21 +666,85 @@
         el.btnViewLeague.textContent = tournament.mode === 'league' ? 'KLASEMEN' : 'FASE GRUP';
         el.btnViewBracket.classList.toggle('hidden', !showBracketTab);
 
-        // Guard invalid view
+        // Guard invalid view (lobby is always valid)
         if (ui.view === 'league' && !showLeagueTab) ui.view = 'bracket';
         if (ui.view === 'bracket' && !showBracketTab) ui.view = 'league';
+
+        const inLobby = ui.view === 'lobby';
+        document.body.classList.toggle('in-lobby', inLobby);
 
         el.btnViewLeague.classList.toggle('active', ui.view === 'league');
         el.btnViewBracket.classList.toggle('active', ui.view === 'bracket');
         el.btnViewStadium.classList.toggle('active', ui.view === 'stadium');
         if (el.btnViewStats) el.btnViewStats.classList.toggle('active', ui.view === 'stats');
 
+        // Mobile Bottom Nav sync
+        if (el.mobileBottomNav) {
+            el.mobileBottomNav.classList.toggle('hidden', inLobby);
+            if (el.btnMobLeague) {
+                el.btnMobLeague.classList.toggle('hidden', !showLeagueTab);
+                el.btnMobLeague.classList.toggle('active', ui.view === 'league');
+            }
+            if (el.mobLeagueLabel) {
+                el.mobLeagueLabel.textContent = tournament.mode === 'league' ? 'KLASEMEN' : 'GRUP';
+            }
+            if (el.btnMobBracket) {
+                el.btnMobBracket.classList.toggle('hidden', !showBracketTab);
+                el.btnMobBracket.classList.toggle('active', ui.view === 'bracket');
+            }
+            if (el.btnMobStadium) el.btnMobStadium.classList.toggle('active', ui.view === 'stadium');
+            if (el.btnMobStats) el.btnMobStats.classList.toggle('active', ui.view === 'stats');
+        }
+
+        if (el.lobbyView) el.lobbyView.classList.toggle('hidden', !inLobby);
         el.leagueView.classList.toggle('hidden', ui.view !== 'league');
         el.bracketView.classList.toggle('hidden', ui.view !== 'bracket');
         el.stadiumView.classList.toggle('hidden', ui.view !== 'stadium');
         if (el.statsView) el.statsView.classList.toggle('hidden', ui.view !== 'stats');
         el.btnOpenTeamSettings.classList.toggle('hidden', ui.view !== 'stadium');
         el.btnCleanBroadcast.classList.toggle('hidden', ui.view !== 'stadium');
+    }
+
+    function renderLobby() {
+        if (!el.lobbyView || !tournament) return;
+        const modeMap = {
+            knockout: tournament.playMode === 'penalties' ? 'ADU PENALTI' : 'KNOCKOUT',
+            league: 'LIGA PENUH',
+            group_knockout: 'GRUP + GUGUR',
+        };
+        if (el.lobbyContinueMode) el.lobbyContinueMode.textContent = modeMap[tournament.mode] || 'TURNAMEN';
+        if (el.lobbyContinueTitle) el.lobbyContinueTitle.textContent = tournament.name || 'TURNAMEN AKTIF';
+
+        // Count played / total matches
+        let played = 0;
+        let total = 0;
+        Object.values(tournament.matches || {}).forEach((m) => {
+            if (m && !m.isByeMatch && !m.isSolo) {
+                total++;
+                if (m.completed) played++;
+            }
+        });
+        if (tournament.league && tournament.league.fixtures) {
+            tournament.league.fixtures.forEach((f) => { total++; if (f.completed) played++; });
+        }
+        if (tournament.groups) {
+            tournament.groups.forEach((g) => (g.fixtures || []).forEach((f) => { total++; if (f.completed) played++; }));
+        }
+        if (el.lobbyContinueProgress) el.lobbyContinueProgress.textContent = `${played} / ${total} LAGA`;
+
+        const activeM = getActiveMatch();
+        if (el.lobbyContinueSub) {
+            if (activeM && activeM.teamA && activeM.teamB && !activeM.completed) {
+                el.lobbyContinueSub.textContent = `Laga aktif: ${activeM.teamA.name} vs ${activeM.teamB.name}`;
+            } else if (played > 0 && played >= total && total > 0) {
+                el.lobbyContinueSub.textContent = 'Turnamen selesai — lihat hasil akhir atau mulai baru';
+            } else {
+                el.lobbyContinueSub.textContent = `${tournament.size || 8} tim siap bertanding`;
+            }
+        }
+        if (el.btnLobbyQuickResume) {
+            el.btnLobbyQuickResume.classList.toggle('hidden', !(activeM && activeM.teamA && activeM.teamB));
+        }
     }
 
     /* ==========================================================================
@@ -2251,14 +2375,17 @@
         const showTimeline = ui.ledgerTab === 'timeline';
         const showStandings = ui.ledgerTab === 'standings' && Boolean(ctx);
         const showFormation = ui.ledgerTab === 'formation';
+        const showChant = ui.ledgerTab === 'chant';
 
         el.btnTabTimeline.className = 'seg-btn' + (showTimeline ? activeClass : '');
         el.btnTabLiveStandings.className = 'seg-btn' + (showStandings ? activeClass : '') + (!ctx ? ' hidden' : '');
         if (el.btnTabFormation) el.btnTabFormation.className = 'seg-btn' + (showFormation ? activeClass : '');
+        if (el.btnTabChant) el.btnTabChant.className = 'seg-btn' + (showChant ? activeClass : '');
 
         el.ledgerTimelinePane.classList.toggle('hidden', !showTimeline);
         el.ledgerStandingsPane.classList.toggle('hidden', !showStandings);
         if (el.ledgerFormationPane) el.ledgerFormationPane.classList.toggle('hidden', !showFormation);
+        if (el.ledgerChantPane) el.ledgerChantPane.classList.toggle('hidden', !showChant);
 
         if (showFormation) {
             renderInlineFormation(match);
@@ -2370,7 +2497,7 @@
     function syncAudioButtonUI() {
         const on = Boolean(audio.enabled);
         el.btnAudioToggle.classList.toggle('audio-on', on);
-        el.audioLabel.textContent = on ? 'STADIUM ON' : 'AUDIO OFF';
+        el.audioLabel.textContent = on ? 'ON' : 'OFF';
     }
 
     function renderSfxChantBar(match) {
@@ -2419,7 +2546,8 @@
 
     function renderAll() {
         renderHeader();
-        if (ui.view === 'league') renderLeagueOrGroups();
+        if (ui.view === 'lobby') renderLobby();
+        else if (ui.view === 'league') renderLeagueOrGroups();
         else if (ui.view === 'bracket') renderBracket();
         else if (ui.view === 'stats') renderStatsView();
         else renderStadium();
@@ -3291,6 +3419,13 @@
 
     function selectTeamForSlot(teamObj) {
         if (!ui.pickerTarget) return;
+        if (ui.pickerTarget.type === 'quickmatch') {
+            if (ui.pickerTarget.side === 'A') quickMatchDraft.teamA = { ...teamObj };
+            else quickMatchDraft.teamB = { ...teamObj };
+            closeModal(el.teamPickerModal);
+            renderQuickMatchModal();
+            return;
+        }
         if (ui.pickerTarget.type === 'wizard') {
             ui.draft.teams[ui.pickerTarget.index] = { ...teamObj };
             closeModal(el.teamPickerModal);
@@ -3521,6 +3656,227 @@
             ui.ledgerTab = 'formation';
             ui.formationSelected = null;
             renderStadium();
+        });
+    }
+
+    if (el.btnTabChant) {
+        el.btnTabChant.addEventListener('click', () => {
+            ui.ledgerTab = 'chant';
+            renderStadium();
+        });
+    }
+
+    /* ==========================================================================
+       LOBBY, POPOVER MENUS, MOBILE NAV & QUICK MATCH
+       ========================================================================== */
+    function bindPopoverToggle(triggerBtn, popoverEl) {
+        if (!triggerBtn || !popoverEl) return;
+        triggerBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isOpen = !popoverEl.classList.contains('hidden');
+            closeAllPopovers();
+            if (!isOpen) {
+                popoverEl.classList.remove('hidden');
+                triggerBtn.setAttribute('aria-expanded', 'true');
+            }
+        });
+    }
+
+    bindPopoverToggle(el.btnOpenGameMenu, el.gameMenuPopover);
+    bindPopoverToggle(el.btnToggleBracketManage, el.bracketManagePopover);
+    bindPopoverToggle(el.btnToggleLeagueManage, el.leagueManagePopover);
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.hud-menu-anchor')) {
+            closeAllPopovers();
+        } else if (e.target.closest('.popover-action-btn')) {
+            closeAllPopovers();
+        }
+    });
+
+    if (el.btnGoLobby) el.btnGoLobby.addEventListener('click', () => setView('lobby'));
+    if (el.btnMenuGoLobby) el.btnMenuGoLobby.addEventListener('click', () => setView('lobby'));
+
+    if (el.btnLobbyContinue) {
+        el.btnLobbyContinue.addEventListener('click', () => {
+            const target = tournament.mode === 'knockout' ? 'bracket' : 'league';
+            setView(target);
+        });
+    }
+    if (el.btnLobbyQuickResume) {
+        el.btnLobbyQuickResume.addEventListener('click', () => {
+            const m = getActiveMatch();
+            if (m && m.teamA && m.teamB) setView('stadium');
+            else setView(tournament.mode === 'knockout' ? 'bracket' : 'league');
+        });
+    }
+    if (el.btnLobbyNewTournament) el.btnLobbyNewTournament.addEventListener('click', openWizardModal);
+    if (el.btnLobbyLibrary) el.btnLobbyLibrary.addEventListener('click', () => {
+        renderLibraryModal();
+        openModal(el.libraryModal);
+    });
+
+    // Mobile Bottom Navigation bindings
+    if (el.btnMobLeague) el.btnMobLeague.addEventListener('click', () => setView('league'));
+    if (el.btnMobBracket) el.btnMobBracket.addEventListener('click', () => setView('bracket'));
+    if (el.btnMobStats) el.btnMobStats.addEventListener('click', () => setView('stats'));
+    if (el.btnMobStadium) el.btnMobStadium.addEventListener('click', () => el.btnViewStadium.click());
+
+    // Bracket primary CTA: play next ready match
+    if (el.btnPlayNextBracket) {
+        el.btnPlayNextBracket.addEventListener('click', () => {
+            let nextRef = null;
+            const koMatches = Object.values(tournament.matches || {});
+            for (const m of koMatches) {
+                if (m && !m.completed && !m.isByeMatch && !m.isSolo && m.teamA && m.teamB) {
+                    nextRef = { scope: 'knockout', matchId: m.id };
+                    break;
+                }
+            }
+            if (nextRef) {
+                openMatchRefInStadium(nextRef);
+            } else {
+                const m = getActiveMatch();
+                if (m && m.teamA && m.teamB) setView('stadium');
+                else askConfirm('Belum Ada Laga Siap', 'Pastikan ada minimal 2 tim pada salah satu pertandingan di bagan.', () => {});
+            }
+        });
+    }
+
+    // Quick Match Modal state & logic
+    const defaultQmTeams = TD.getLocalCategory('ucl');
+    const quickMatchDraft = {
+        playMode: 'penalties',
+        regularKicks: 5,
+        halfMinutes: 5,
+        teamA: { ...(defaultQmTeams[0] || { name: 'Paris SG', abbr: 'PSG', color: '#004170', badge: '' }) },
+        teamB: { ...(defaultQmTeams[1] || { name: 'Arsenal', abbr: 'ARS', color: '#dc2626', badge: '' }) },
+    };
+
+    function renderQuickMatchTeamBadge(container, team) {
+        if (!container || !team) return;
+        if (team.badge) {
+            container.innerHTML = `<img src="${team.badge}" alt="" onerror="this.remove(); this.parentElement.textContent='${team.abbr}';">`;
+        } else {
+            container.textContent = team.abbr || 'TM';
+        }
+    }
+
+    function renderQuickMatchModal() {
+        if (!el.quickMatchModal) return;
+        const isPen = quickMatchDraft.playMode === 'penalties';
+        if (el.qmModeSelector) {
+            el.qmModeSelector.querySelectorAll('button').forEach((b) => {
+                b.classList.toggle('active', b.dataset.qmode === quickMatchDraft.playMode);
+            });
+        }
+        if (el.qmPenaltiesOpt) el.qmPenaltiesOpt.classList.toggle('hidden', !isPen);
+        if (el.qmMatchOpt) el.qmMatchOpt.classList.toggle('hidden', isPen);
+
+        if (el.qmKicksSelector) {
+            el.qmKicksSelector.querySelectorAll('button').forEach((b) => {
+                b.className = 'seg-btn' + (Number(b.dataset.qkicks) === quickMatchDraft.regularKicks ? ' active-ucl' : '');
+            });
+        }
+        if (el.qmHalfSelector) {
+            el.qmHalfSelector.querySelectorAll('button').forEach((b) => {
+                b.className = 'seg-btn' + (Number(b.dataset.qmin) === quickMatchDraft.halfMinutes ? ' active-ucl' : '');
+            });
+        }
+        if (el.qmBarA) el.qmBarA.style.background = quickMatchDraft.teamA.color || '#16c759';
+        if (el.qmBarB) el.qmBarB.style.background = quickMatchDraft.teamB.color || '#e53535';
+        if (el.qmNameA) el.qmNameA.textContent = quickMatchDraft.teamA.name;
+        if (el.qmNameB) el.qmNameB.textContent = quickMatchDraft.teamB.name;
+        renderQuickMatchTeamBadge(el.qmBadgeA, quickMatchDraft.teamA);
+        renderQuickMatchTeamBadge(el.qmBadgeB, quickMatchDraft.teamB);
+    }
+
+    function openQuickMatchPicker(side) {
+        ui.pickerTarget = { type: 'quickmatch', side };
+        el.teamPickerSlotLabel.textContent = `MAIN CEPAT — PILIH TIM ${side}`;
+        el.btnClearSlot.classList.add('hidden');
+        el.pickerSearchInput.value = '';
+        ui.pickerTab = 'all_leagues';
+        ui.pickerLeagueId = '';
+        populatePickerLeagueFilter('');
+        renderPickerOnlineLeagues();
+        renderPickerContent();
+        openModal(el.teamPickerModal);
+    }
+
+    if (el.btnLobbyQuickMatch) {
+        el.btnLobbyQuickMatch.addEventListener('click', () => {
+            renderQuickMatchModal();
+            openModal(el.quickMatchModal);
+        });
+    }
+    if (el.btnCloseQuickMatch) el.btnCloseQuickMatch.addEventListener('click', () => closeModal(el.quickMatchModal));
+    if (el.btnCancelQuickMatch) el.btnCancelQuickMatch.addEventListener('click', () => closeModal(el.quickMatchModal));
+    if (el.qmModeSelector) {
+        el.qmModeSelector.querySelectorAll('button').forEach((b) => {
+            b.addEventListener('click', () => {
+                quickMatchDraft.playMode = b.dataset.qmode;
+                renderQuickMatchModal();
+            });
+        });
+    }
+    if (el.qmKicksSelector) {
+        el.qmKicksSelector.querySelectorAll('button').forEach((b) => {
+            b.addEventListener('click', () => {
+                quickMatchDraft.regularKicks = Number(b.dataset.qkicks);
+                renderQuickMatchModal();
+            });
+        });
+    }
+    if (el.qmHalfSelector) {
+        el.qmHalfSelector.querySelectorAll('button').forEach((b) => {
+            b.addEventListener('click', () => {
+                quickMatchDraft.halfMinutes = Number(b.dataset.qmin);
+                renderQuickMatchModal();
+            });
+        });
+    }
+    if (el.btnQmPickA) el.btnQmPickA.addEventListener('click', () => openQuickMatchPicker('A'));
+    if (el.btnQmPickB) el.btnQmPickB.addEventListener('click', () => openQuickMatchPicker('B'));
+    if (el.btnQmRandomize) {
+        el.btnQmRandomize.addEventListener('click', () => {
+            const pool = TD.searchLocal('');
+            if (pool && pool.length >= 2) {
+                const idxA = Math.floor(Math.random() * pool.length);
+                let idxB = Math.floor(Math.random() * pool.length);
+                while (idxB === idxA) idxB = Math.floor(Math.random() * pool.length);
+                quickMatchDraft.teamA = { ...pool[idxA] };
+                quickMatchDraft.teamB = { ...pool[idxB] };
+                renderQuickMatchModal();
+            }
+        });
+    }
+    if (el.btnStartQuickMatch) {
+        el.btnStartQuickMatch.addEventListener('click', () => {
+            const skin = getActiveSkin(tournament);
+            tournament = BE.createTournament({
+                name: quickMatchDraft.playMode === 'penalties' ? 'ADU PENALTI CEPAT' : 'QUICK MATCH',
+                theme: tournament.theme || 'ucl',
+                broadcastSkin: skin,
+                mode: 'knockout',
+                playMode: quickMatchDraft.playMode,
+                halfMinutes: quickMatchDraft.halfMinutes,
+                allowExtraTime: true,
+                twoLegKnockout: false,
+                homeAwayLeague: false,
+                size: 2,
+                includeThirdPlace: false,
+                regularKicks: quickMatchDraft.regularKicks,
+                teams: [{ ...quickMatchDraft.teamA }, { ...quickMatchDraft.teamB }],
+            });
+            const finalMatch = Object.values(tournament.matches || {})[0];
+            if (finalMatch) {
+                tournament.activeMatchRef = { scope: 'knockout', matchId: finalMatch.id };
+            }
+            ui.victoryDismissed = false;
+            BE.saveTournament(tournament);
+            closeModal(el.quickMatchModal);
+            setView('stadium');
         });
     }
 
@@ -5031,7 +5387,7 @@
     window.addEventListener('resize', () => { if (ui.view === 'bracket') requestAnimationFrame(drawBracketConnectors); });
 
     window.addEventListener('keydown', (e) => {
-        const allModals = [el.tournamentModal, el.teamSettingsModal, el.confirmModal, el.teamPickerModal, el.editRulesModal, el.quickScoreModal, el.topScorersModal, el.libraryModal, el.clubProfileModal];
+        const allModals = [el.quickMatchModal, el.tournamentModal, el.teamSettingsModal, el.confirmModal, el.teamPickerModal, el.editRulesModal, el.quickScoreModal, el.topScorersModal, el.libraryModal, el.clubProfileModal].filter(Boolean);
         const anyModal = allModals.some((m) => m.classList.contains('open'));
         if (anyModal) {
             if (e.key === 'Escape') {

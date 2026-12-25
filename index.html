@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="css/stadium.css">
     <link rel="stylesheet" href="css/bracket.css">
     <link rel="stylesheet" href="css/league.css">
+    <link rel="stylesheet" href="css/game-ui.css">
     <link rel="preload" as="image" href="img/opt/stadium-stands.webp">
     <link rel="preload" as="image" href="img/opt/pitch-surface.webp">
     <link rel="preload" as="image" href="img/opt/goalpost-net.webp">
@@ -18,98 +19,234 @@
 <body>
     <div class="app-shell">
 
-        <!-- TOP TELEMETRY BAR -->
-        <header class="top-bar">
+        <!-- SLIM GAME HUD TOP BAR -->
+        <header class="top-bar" id="topBar">
             <div class="brand-cluster">
-                <div class="on-air-tag">
-                    <span class="on-air-dot"></span>
-                    <span>LIVE</span>
+                <button id="btnGoLobby" type="button" class="hud-icon-btn hud-home-btn" title="Kembali ke Lobby" aria-label="Lobby">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 10.5 12 3l9 7.5"/>
+                        <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>
+                    </svg>
+                </button>
+                <div class="hud-brand-text">
+                    <div class="hud-brand-row">
+                        <span class="on-air-dot" aria-hidden="true"></span>
+                        <h1 class="brand-title" id="topTournamentTitle">UEFA CHAMPIONS LEAGUE</h1>
+                    </div>
+                    <span class="brand-sub hidden" id="topFeedLabel">STADIUM FEED // UCL</span>
                 </div>
-                <h1 class="brand-title" id="topTournamentTitle">UEFA CHAMPIONS LEAGUE</h1>
-                <span class="brand-sub" id="topFeedLabel">STADIUM FEED // UCL</span>
             </div>
 
-            <!-- Adaptive View Switcher -->
-            <nav class="view-nav" aria-label="Mode Tampilan">
+            <!-- Desktop Primary View Switcher -->
+            <nav class="view-nav" id="desktopViewNav" aria-label="Mode Tampilan">
                 <button id="btnViewLeague" type="button" class="view-tab hidden">FASE GRUP</button>
                 <button id="btnViewBracket" type="button" class="view-tab active">BRACKET</button>
-                <button id="btnViewStadium" type="button" class="view-tab">STADIUM LIVE</button>
-                <button id="btnViewStats" type="button" class="view-tab">STATISTIK</button>
+                <button id="btnViewStadium" type="button" class="view-tab">STADION</button>
+                <button id="btnViewStats" type="button" class="view-tab">STATS</button>
             </nav>
 
+            <!-- Compact Icon Utilities + Game Menu Drawer -->
             <div class="top-controls">
-                <button id="btnOpenLibrary" type="button" class="tool-btn" title="Kelola Turnamen Tersimpan, Export & Import JSON">
-                    <span class="btn-text">SIMPANAN</span>
-                </button>
-
-                <button id="btnNewTournamentTop" type="button" class="tool-btn" style="border-color:rgba(245,184,0,0.45); color:var(--l1-gold);">
-                    <span class="btn-text">+ BARU</span>
-                </button>
-
-                <div class="skin-picker-wrap" title="Tema Scoreboard Siaran TV">
-                    <select id="selectBroadcastSkin" class="skin-select" aria-label="Broadcast Scoreboard Skin">
-                        <option value="ucl">TV: UCL</option>
-                        <option value="uel">TV: UEL</option>
-                        <option value="uecl">TV: UECL</option>
-                        <option value="afc">TV: AFC (UNGU)</option>
-                        <option value="epl">TV: EPL</option>
-                        <option value="bri">TV: BRI LIGA</option>
-                        <option value="original">ORIGINAL</option>
-                    </select>
-                </div>
-
-                <button id="btnToggleScorePos" type="button" class="tool-btn" title="Ubah posisi scoreboard: Bawah (Full Bar) atau Kiri Atas (TV Bug)">
-                    <span class="btn-text" id="scorePosLabel">POS: BAWAH</span>
-                </button>
-
-                <div class="segmented-switch hidden" role="group" aria-label="Broadcast Theme">
-                    <button id="btnThemeUCL" type="button" class="seg-btn active-ucl">UCL</button>
-                    <button id="btnThemeLiga1" type="button" class="seg-btn">LIGA 1</button>
-                </div>
-
-                <button id="btnCleanBroadcast" type="button" class="tool-btn hidden" title="Mode Siaran Layar Penuh / Nobar (F)">
-                    <span class="btn-text">NOBAR</span>
-                </button>
-
-                <button id="btnAudioToggle" type="button" class="tool-btn" title="Aktifkan/Matikan Suara Stadion (M)">
-                    <span class="audio-bars" aria-hidden="true"><span></span><span></span><span></span></span>
-                    <span class="btn-text" id="audioLabel">AUDIO OFF</span>
-                </button>
-
-                <button id="btnOpenTeamSettings" type="button" class="tool-btn hidden" title="Atur Tim Match Ini">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/>
-                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+                <button id="btnNewTournamentTop" type="button" class="hud-icon-btn hud-new-btn" title="Buat Turnamen Baru" aria-label="Buat Turnamen Baru">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14"/>
                     </svg>
-                    <span class="btn-text">ATUR TIM</span>
+                    <span class="hud-btn-label">BARU</span>
                 </button>
+
+                <button id="btnCleanBroadcast" type="button" class="hud-icon-btn hidden" title="Mode Nobar / Layar Penuh (F)" aria-label="Mode Nobar">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="2" y="4" width="20" height="14" rx="2"/>
+                        <path d="M8 21h8M12 18v3"/>
+                    </svg>
+                    <span class="hud-btn-label">NOBAR</span>
+                </button>
+
+                <button id="btnAudioToggle" type="button" class="hud-icon-btn" title="Suara Stadion (M)" aria-label="Toggle Audio">
+                    <span class="audio-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+                    <span class="hud-btn-label" id="audioLabel">AUDIO</span>
+                </button>
+
+                <div class="hud-menu-anchor">
+                    <button id="btnOpenGameMenu" type="button" class="hud-icon-btn hud-menu-btn" title="Pengaturan &amp; Menu" aria-label="Menu Pengaturan" aria-expanded="false" aria-controls="gameMenuPopover">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="3"/>
+                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+                        </svg>
+                    </button>
+
+                    <!-- Clean Popover Menu for Secondary Settings & Actions -->
+                    <div id="gameMenuPopover" class="game-popover hidden" role="menu">
+                        <div class="popover-section">
+                            <span class="popover-label">TAMPILAN SIARAN</span>
+                            <div class="popover-control-row">
+                                <label for="selectBroadcastSkin" class="popover-item-text">Tema Scoreboard</label>
+                                <select id="selectBroadcastSkin" class="skin-select" aria-label="Broadcast Scoreboard Skin">
+                                    <option value="ucl">UCL</option>
+                                    <option value="uel">UEL</option>
+                                    <option value="uecl">UECL</option>
+                                    <option value="afc">AFC</option>
+                                    <option value="epl">EPL</option>
+                                    <option value="bri">BRI Liga</option>
+                                    <option value="original">Original</option>
+                                </select>
+                            </div>
+                            <button id="btnToggleScorePos" type="button" class="popover-action-btn">
+                                <span>Posisi Scoreboard</span>
+                                <span class="popover-badge" id="scorePosLabel">BAWAH</span>
+                            </button>
+                        </div>
+
+                        <div class="popover-divider"></div>
+
+                        <div class="popover-section">
+                            <span class="popover-label">TURNAMEN</span>
+                            <button id="btnOpenTeamSettings" type="button" class="popover-action-btn hidden">
+                                <span>Edit Tim Match Ini</span>
+                            </button>
+                            <button id="btnOpenLibrary" type="button" class="popover-action-btn">
+                                <span>Turnamen Tersimpan</span>
+                            </button>
+                            <button id="btnMenuGoLobby" type="button" class="popover-action-btn">
+                                <span>Kembali ke Lobby</span>
+                            </button>
+                        </div>
+
+                        <div class="segmented-switch hidden" role="group" aria-label="Broadcast Theme">
+                            <button id="btnThemeUCL" type="button" class="seg-btn active-ucl">UCL</button>
+                            <button id="btnThemeLiga1" type="button" class="seg-btn">LIGA 1</button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </header>
+
+        <!-- ================================================================
+             VIEW -1: GAME LOBBY (HOME SCREEN)
+             ================================================================ -->
+        <section id="lobbyView" class="lobby-view">
+            <div class="lobby-backdrop" aria-hidden="true">
+                <div class="lobby-photo"></div>
+                <div class="lobby-pitch-glow"></div>
+                <div class="lobby-vignette"></div>
+            </div>
+
+            <div class="lobby-container">
+                <div class="lobby-hero-head">
+                    <div class="lobby-kicker">
+                        <span class="lobby-kicker-dot"></span>
+                        <span>FOOTBALL TOURNAMENT &amp; PENALTY ARENA</span>
+                    </div>
+                    <h2 class="lobby-title">PENALTIES<span>LIVE</span></h2>
+                    <p class="lobby-tagline">Main adu penalti cepat, gelar turnamen liga atau fase gugur, dan pantau skor langsung di stadion.</p>
+                </div>
+
+                <!-- Primary Active Tournament Resume Card -->
+                <div id="lobbyContinueCard" class="lobby-continue-card">
+                    <div class="lobby-continue-info">
+                        <div class="lobby-continue-badges">
+                            <span id="lobbyContinueMode" class="lobby-pill is-emerald">KNOCKOUT</span>
+                            <span id="lobbyContinueProgress" class="lobby-pill">0 / 7 LAGA</span>
+                        </div>
+                        <h3 id="lobbyContinueTitle" class="lobby-continue-title">UEFA CHAMPIONS LEAGUE</h3>
+                        <p id="lobbyContinueSub" class="lobby-continue-sub">Lanjutkan turnamen yang sedang berjalan</p>
+                    </div>
+                    <div class="lobby-continue-actions">
+                        <button id="btnLobbyContinue" type="button" class="arcade-btn arcade-btn-primary">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M6 4.5v15l13-7.5L6 4.5Z"/>
+                            </svg>
+                            <span>LANJUTKAN</span>
+                        </button>
+                        <button id="btnLobbyQuickResume" type="button" class="arcade-btn arcade-btn-ghost hidden">
+                            <span>KE STADION</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3 Arcade Mode Cards -->
+                <div class="lobby-cards-grid">
+                    <button id="btnLobbyQuickMatch" type="button" class="lobby-mode-card card-emerald">
+                        <div class="lobby-card-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                            </svg>
+                        </div>
+                        <div class="lobby-card-body">
+                            <span class="lobby-card-title">MAIN CEPAT</span>
+                            <span class="lobby-card-desc">Pilih 2 tim, lalu langsung tanding Match Normal atau Adu Penalti.</span>
+                        </div>
+                        <span class="lobby-card-arrow" aria-hidden="true">&rarr;</span>
+                    </button>
+
+                    <button id="btnLobbyNewTournament" type="button" class="lobby-mode-card card-gold">
+                        <div class="lobby-card-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+                                <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+                                <path d="M4 22h16"/>
+                                <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+                                <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+                                <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+                            </svg>
+                        </div>
+                        <div class="lobby-card-body">
+                            <span class="lobby-card-title">TURNAMEN BARU</span>
+                            <span class="lobby-card-desc">Buat kompetisi Liga, Fase Grup, atau Knockout dari 14+ database liga.</span>
+                        </div>
+                        <span class="lobby-card-arrow" aria-hidden="true">&rarr;</span>
+                    </button>
+
+                    <button id="btnLobbyLibrary" type="button" class="lobby-mode-card card-sky">
+                        <div class="lobby-card-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                            </svg>
+                        </div>
+                        <div class="lobby-card-body">
+                            <span class="lobby-card-title">SIMPANAN</span>
+                            <span class="lobby-card-desc">Buka turnamen tersimpan, backup, atau import file JSON.</span>
+                        </div>
+                        <span class="lobby-card-arrow" aria-hidden="true">&rarr;</span>
+                    </button>
+                </div>
+            </div>
+        </section>
 
         <!-- ================================================================
              VIEW 0: LEAGUE STANDINGS / GROUP STAGE
              ================================================================ -->
         <section id="leagueView" class="league-view hidden">
-            <div class="bracket-header">
+            <div class="bracket-header compact-toolbar">
                 <div class="tournament-identity">
                     <div class="tournament-meta-row">
                         <span id="leagueModePill" class="meta-pill accent-ucl">GROUP STAGE</span>
                         <span id="leagueFormatPill" class="meta-pill">8 TEAMS</span>
                         <span id="leagueDurationPill" class="meta-pill">5 MIN / HALF</span>
                     </div>
-                    <h2 id="leagueTournamentName" class="tournament-name-heading">UEFA CHAMPIONS LEAGUE</h2>
+                    <h2 id="leagueTournamentName" class="tournament-name-heading hidden">UEFA CHAMPIONS LEAGUE</h2>
                 </div>
 
                 <div class="bracket-actions">
-                    <button id="btnAdvanceGroups" type="button" class="btn-primary-action hidden" style="padding:7px 16px; font-size:13px;">
+                    <button id="btnAdvanceGroups" type="button" class="arcade-btn arcade-btn-primary arcade-btn-sm hidden">
                         LOLOSKAN KE FASE GUGUR
                     </button>
-                    <button id="btnEditRulesFromLeague" type="button" class="tool-btn">
-                        <span>EDIT ATURAN</span>
-                    </button>
-                    <button id="btnResetLeagueScores" type="button" class="tool-btn" style="color:#ff8080; border-color:rgba(229,37,37,0.35);">
-                        <span>RESET SKOR</span>
-                    </button>
+                    <div class="hud-menu-anchor">
+                        <button id="btnToggleLeagueManage" type="button" class="tool-btn manage-trigger-btn" aria-expanded="false" aria-controls="leagueManagePopover">
+                            <span>KELOLA</span>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        </button>
+                        <div id="leagueManagePopover" class="game-popover hidden" role="menu">
+                            <div class="popover-section">
+                                <button id="btnEditRulesFromLeague" type="button" class="popover-action-btn">
+                                    <span>Edit Aturan Turnamen</span>
+                                </button>
+                                <button id="btnResetLeagueScores" type="button" class="popover-action-btn is-danger">
+                                    <span>Reset Semua Skor</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -130,61 +267,73 @@
         <!-- ================================================================
              VIEW 1: TOURNAMENT BRACKET
              ================================================================ -->
-        <section id="bracketView" class="bracket-view">
-            <div class="bracket-header">
+        <section id="bracketView" class="bracket-view hidden">
+            <div class="bracket-header compact-toolbar">
                 <div class="tournament-identity">
                     <div class="tournament-meta-row">
-                        <span id="bracketThemePill" class="meta-pill accent-ucl">UCL BROADCAST</span>
-                        <span id="bracketSizePill" class="meta-pill">8 TEAMS</span>
-                        <span id="bracketKicksPill" class="meta-pill">5 KICKS</span>
-                        <span id="bracketThirdPill" class="meta-pill">3RD PLACE ON</span>
+                        <span id="bracketThemePill" class="meta-pill accent-ucl">UCL</span>
+                        <span id="bracketSizePill" class="meta-pill">8 TIM</span>
+                        <span id="bracketKicksPill" class="meta-pill">5 PENALTI</span>
+                        <span id="bracketThirdPill" class="meta-pill">JUARA 3</span>
                     </div>
-                    <h2 id="bracketTournamentName" class="tournament-name-heading">UEFA CHAMPIONS LEAGUE</h2>
+                    <h2 id="bracketTournamentName" class="tournament-name-heading hidden">UEFA CHAMPIONS LEAGUE</h2>
                 </div>
 
                 <div class="bracket-actions">
-                    <div class="team-count-stepper" title="Ubah jumlah tim (1-16)">
-                        <button id="btnQuickSizeMinus" type="button" class="stepper-btn" aria-label="Kurangi tim">-</button>
-                        <span id="quickSizeDisplay" class="stepper-val">8 TIM</span>
-                        <button id="btnQuickSizePlus" type="button" class="stepper-btn" aria-label="Tambah tim">+</button>
+                    <button id="btnPlayNextBracket" type="button" class="arcade-btn arcade-btn-primary arcade-btn-sm">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4.5v15l13-7.5L6 4.5Z"/></svg>
+                        <span>MAIN LAGA</span>
+                    </button>
+
+                    <div class="hud-menu-anchor">
+                        <button id="btnToggleBracketManage" type="button" class="tool-btn manage-trigger-btn" aria-expanded="false" aria-controls="bracketManagePopover">
+                            <span>KELOLA</span>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        </button>
+
+                        <div id="bracketManagePopover" class="game-popover hidden" role="menu">
+                            <div class="popover-section">
+                                <span class="popover-label">JUMLAH TIM</span>
+                                <div class="team-count-stepper popover-stepper" title="Ubah jumlah tim (1-16)">
+                                    <button id="btnQuickSizeMinus" type="button" class="stepper-btn" aria-label="Kurangi tim">-</button>
+                                    <span id="quickSizeDisplay" class="stepper-val">8 TIM</span>
+                                    <button id="btnQuickSizePlus" type="button" class="stepper-btn" aria-label="Tambah tim">+</button>
+                                </div>
+                            </div>
+
+                            <div class="popover-divider"></div>
+
+                            <div class="popover-section">
+                                <span class="popover-label">ATUR BAGAN</span>
+                                <button id="btnShuffleBracket" type="button" class="popover-action-btn">
+                                    <span>Acak Undian</span>
+                                </button>
+                                <button id="btnToggleSwap" type="button" class="popover-action-btn">
+                                    <span id="swapBtnLabel">Tukar Posisi Tim</span>
+                                </button>
+                                <button id="btnSkipBracketRound" type="button" class="popover-action-btn is-gold">
+                                    <span>Skip Babak Aktif</span>
+                                </button>
+                                <button id="btnEmptyBracket" type="button" class="popover-action-btn">
+                                    <span>Kosongkan Bagan</span>
+                                </button>
+                                <button id="btnAutoFill" type="button" class="popover-action-btn hidden">
+                                    <span>Auto-Fill Slot Kosong</span>
+                                </button>
+                            </div>
+
+                            <div class="popover-divider"></div>
+
+                            <div class="popover-section">
+                                <button id="btnEditRulesFromBracket" type="button" class="popover-action-btn">
+                                    <span>Edit Aturan</span>
+                                </button>
+                                <button id="btnResetTournament" type="button" class="popover-action-btn is-danger">
+                                    <span>Reset Skor</span>
+                                </button>
+                            </div>
+                        </div>
                     </div>
-
-                    <button id="btnEmptyBracket" type="button" class="tool-btn" title="Buat bagan kosong dan isi tim satu per satu dari database">
-                        <span>BRACKET KOSONG</span>
-                    </button>
-
-                    <button id="btnAutoFill" type="button" class="tool-btn hidden" title="Isi otomatis slot kosong dari database lokal">
-                        <span>AUTO-FILL SISA</span>
-                    </button>
-
-                    <button id="btnEditRulesFromBracket" type="button" class="tool-btn" title="Ubah aturan turnamen aktif tanpa mereset skor">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                            <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
-                        </svg>
-                        <span>EDIT ATURAN</span>
-                    </button>
-
-                    <button id="btnToggleSwap" type="button" class="tool-btn" title="Klik dua tim di babak awal untuk menukar posisinya">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                            <path d="M7 16V4m0 0L3 8m4-4 4 4M17 8v12m0 0 4-4m-4 4-4-4"/>
-                        </svg>
-                        <span id="swapBtnLabel">TUKAR POSISI</span>
-                    </button>
-
-                    <button id="btnShuffleBracket" type="button" class="tool-btn" title="Acak undian babak awal">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                            <path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>
-                        </svg>
-                        <span>ACAK UNDIAN</span>
-                    </button>
-
-                    <button id="btnSkipBracketRound" type="button" class="tool-btn skip-md-btn" title="Simulasi otomatis semua laga siap main di babak aktif">
-                        <span>SKIP BABAK</span>
-                    </button>
-
-                    <button id="btnResetTournament" type="button" class="tool-btn" style="color:#ff8080; border-color:rgba(229,37,37,0.35);">
-                        <span>RESET SKOR</span>
-                    </button>
                 </div>
             </div>
 
@@ -212,8 +361,8 @@
             </div>
 
             <div class="pan-hint-bar">
-                <span>KLIK KIRI + DRAG ATAU TAHAN [SPACE] + DRAG UNTUK GESER BAGAN</span>
-                <span id="panHintRight">KLIK MATCH UNTUK MAIN DI STADION</span>
+                <span>Geser bagan dengan drag</span>
+                <span id="panHintRight">Klik laga untuk bermain</span>
             </div>
         </section>
 
@@ -221,13 +370,13 @@
              VIEW 3: TOURNAMENT STATISTICS CENTER
              ================================================================ -->
         <section id="statsView" class="league-view hidden">
-            <div class="bracket-header">
+            <div class="bracket-header compact-toolbar">
                 <div class="tournament-identity">
                     <div class="tournament-meta-row">
-                        <span id="statsModePill" class="meta-pill accent-ucl">STATISTIK TURNAMEN</span>
-                        <span class="meta-pill">PEMAIN &amp; KLUB // LIVE TELEMETRY</span>
+                        <span id="statsModePill" class="meta-pill accent-ucl">STATISTIK</span>
+                        <span class="meta-pill">PEMAIN &amp; KLUB</span>
                     </div>
-                    <h2 id="statsTournamentName" class="tournament-name-heading">UEFA CHAMPIONS LEAGUE</h2>
+                    <h2 id="statsTournamentName" class="tournament-name-heading hidden">UEFA CHAMPIONS LEAGUE</h2>
                 </div>
             </div>
 
@@ -523,7 +672,7 @@
                                 <button id="btnMatchGoalA" type="button" class="trigger-btn trigger-team-goal">
                                     <div class="trigger-text">
                                         <span id="btnMatchGoalALabel" class="trigger-label">+ GOL PSG</span>
-                                        <span class="trigger-sub" id="btnMatchGoalASub">CATAT GOL MENIT SKALA 90'</span>
+                                        <span class="trigger-sub hidden" id="btnMatchGoalASub">CATAT GOL</span>
                                     </div>
                                     <span class="keycap">A</span>
                                 </button>
@@ -531,7 +680,7 @@
                                 <button id="btnMatchGoalB" type="button" class="trigger-btn trigger-team-goal">
                                     <div class="trigger-text">
                                         <span id="btnMatchGoalBLabel" class="trigger-label">+ GOL ARS</span>
-                                        <span class="trigger-sub" id="btnMatchGoalBSub">CATAT GOL MENIT SKALA 90'</span>
+                                        <span class="trigger-sub hidden" id="btnMatchGoalBSub">CATAT GOL</span>
                                     </div>
                                     <span class="keycap">D</span>
                                 </button>
@@ -543,7 +692,6 @@
                             <button id="btnGoal" type="button" class="trigger-btn trigger-goal">
                                 <div class="trigger-text">
                                     <span class="trigger-label">GOL</span>
-                                    <span class="trigger-sub">CONVERTED (O)</span>
                                 </div>
                                 <div class="trigger-right">
                                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" aria-hidden="true">
@@ -556,7 +704,6 @@
                             <button id="btnMiss" type="button" class="trigger-btn trigger-miss">
                                 <div class="trigger-text">
                                     <span class="trigger-label">GAGAL</span>
-                                    <span class="trigger-sub">SAVED / MISSED (X)</span>
                                 </div>
                                 <div class="trigger-right">
                                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="square" aria-hidden="true">
@@ -567,16 +714,9 @@
                             </button>
                         </div>
 
-                        <!-- STADIUM SFX / CHANT SOUNDBOARD -->
-                        <div class="sfx-chant-bar" id="sfxChantBar">
-                            <span class="field-label sfx-label">SFX CHANT</span>
-                            <div class="sfx-chips-wrap" id="sfxChantChips"></div>
-                            <button id="btnStopChant" type="button" class="mini-action-chip is-red hidden" title="Hentikan chant aktif">STOP</button>
-                        </div>
-
                         <div class="secondary-bar">
                             <div id="firstKickerGroup" class="first-kicker-group">
-                                <span class="field-label">Tendang Duluan</span>
+                                <span class="field-label">Duluan</span>
                                 <div class="segmented-switch">
                                     <button id="btnFirstA" type="button" class="seg-btn active-ucl">PSG</button>
                                     <button id="btnFirstB" type="button" class="seg-btn">ARS</button>
@@ -585,15 +725,15 @@
 
                             <div class="action-cluster">
                                 <button id="btnToggleLiveTableOverlay" type="button" class="desk-btn hidden" title="Tampilkan / Pin Live Klasemen di Layar Stadion">
-                                    <span>LIVE TABLE TV</span>
+                                    <span>LIVE TABLE</span>
                                 </button>
                                 <button id="btnDeskBracket" type="button" class="desk-btn">
-                                    <span id="deskBackBtnLabel">KE BRACKET</span>
+                                    <span id="deskBackBtnLabel">KEMBALI</span>
                                 </button>
-                                <button id="btnSkipLiveMatch" type="button" class="desk-btn skip-md-btn" title="Skip &amp; simulasi hasil akhir match ini secara otomatis">
-                                    <span>SKIP MATCH</span>
+                                <button id="btnSkipLiveMatch" type="button" class="desk-btn skip-md-btn" title="Simulasi hasil akhir match ini secara otomatis">
+                                    <span>SKIP</span>
                                 </button>
-                                <button id="btnUndo" type="button" class="desk-btn" disabled title="Batalkan tendangan terakhir (Z)">
+                                <button id="btnUndo" type="button" class="desk-btn" disabled title="Batalkan aksi terakhir (Z)">
                                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
                                         <path d="M3 10h10a8 8 0 0 1 8 8v2M3 10l6 6M3 10l6-6"/>
                                     </svg>
@@ -604,7 +744,7 @@
                                         <path d="M4 4v5h5M20 20v-5h-5"/>
                                         <path d="M20.49 9A9 9 0 0 0 5.64 5.64L4 9m16 6-1.64 3.36A9 9 0 0 1 3.51 15"/>
                                     </svg>
-                                    <span>RESET MATCH</span>
+                                    <span>RESET</span>
                                 </button>
                             </div>
                         </div>
@@ -616,8 +756,9 @@
                                 <span id="ledgerTitle" class="hidden">SHOOTOUT LEDGER</span>
                                 <div id="ledgerModeTabs" class="segmented-switch ledger-tabs" role="tablist">
                                     <button id="btnTabTimeline" type="button" class="seg-btn active-ucl" role="tab">TIMELINE</button>
-                                    <button id="btnTabLiveStandings" type="button" class="seg-btn hidden" role="tab">LIVE KLASEMEN</button>
+                                    <button id="btnTabLiveStandings" type="button" class="seg-btn hidden" role="tab">KLASEMEN</button>
                                     <button id="btnTabFormation" type="button" class="seg-btn" role="tab">FORMASI</button>
+                                    <button id="btnTabChant" type="button" class="seg-btn" role="tab">CHANT</button>
                                 </div>
                             </div>
                             <span class="up-next-readout" id="historyCount">0 KICKS</span>
@@ -703,11 +844,136 @@
                                 </div>
                             </div>
                         </div>
+
+                        <!-- SFX CHANT TAB PANE -->
+                        <div id="ledgerChantPane" class="ledger-chant-pane hidden">
+                            <div class="sfx-chant-bar" id="sfxChantBar">
+                                <span class="field-label sfx-label">PILIH CHANT STADION</span>
+                                <div class="sfx-chips-wrap" id="sfxChantChips"></div>
+                                <button id="btnStopChant" type="button" class="mini-action-chip is-red hidden" title="Hentikan chant aktif">STOP CHANT</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </main>
         </div>
 
+        <!-- MOBILE BOTTOM NAVIGATION BAR (<= 768px) -->
+        <nav id="mobileBottomNav" class="mobile-bottom-nav hidden" aria-label="Navigasi Mobile">
+            <button id="btnMobLeague" type="button" class="mob-nav-btn hidden" data-view="league">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+                    <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+                </svg>
+                <span id="mobLeagueLabel">GRUP</span>
+            </button>
+            <button id="btnMobBracket" type="button" class="mob-nav-btn" data-view="bracket">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M6 3v6h6M6 21v-6h6M12 9v6h6"/>
+                </svg>
+                <span>BRACKET</span>
+            </button>
+            <button id="btnMobStadium" type="button" class="mob-nav-btn" data-view="stadium">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/>
+                    <polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/>
+                </svg>
+                <span>STADION</span>
+            </button>
+            <button id="btnMobStats" type="button" class="mob-nav-btn" data-view="stats">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 20V10M12 20V4M6 20v-6"/>
+                </svg>
+                <span>STATS</span>
+            </button>
+        </nav>
+
+    </div>
+
+    <!-- ====================================================================
+         MODAL 0: MAIN CEPAT (QUICK MATCH — MATCH NORMAL / ADU PENALTI)
+         ==================================================================== -->
+    <div id="quickMatchModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="quickMatchTitle">
+        <div class="modal-panel quick-match-panel">
+            <div class="modal-head">
+                <div>
+                    <h3 id="quickMatchTitle" class="modal-title">Main Cepat</h3>
+                    <span class="field-label">PILIH MODE &amp; 2 TIM UNTUK LANGSUNG TANDING</span>
+                </div>
+                <button id="btnCloseQuickMatch" type="button" class="modal-close" aria-label="Tutup">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path d="M6 6l12 12M18 6L6 18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="qm-body">
+                <!-- Mode Picker -->
+                <div class="qm-mode-grid" id="qmModeSelector">
+                    <button type="button" class="qm-mode-btn active" data-qmode="penalties">
+                        <span class="qm-mode-title">ADU PENALTI</span>
+                        <span class="qm-mode-sub">Langsung tendangan penalti</span>
+                    </button>
+                    <button type="button" class="qm-mode-btn" data-qmode="match">
+                        <span class="qm-mode-title">MATCH NORMAL</span>
+                        <span class="qm-mode-sub">2 babak + extra time / penalti</span>
+                    </button>
+                </div>
+
+                <!-- Sub-options (Kicks vs Half Minutes) -->
+                <div id="qmPenaltiesOpt" class="qm-opt-row">
+                    <span class="field-label">Tendangan Reguler</span>
+                    <div class="segmented-switch" id="qmKicksSelector">
+                        <button type="button" class="seg-btn" data-qkicks="3">3 KICKS</button>
+                        <button type="button" class="seg-btn active-ucl" data-qkicks="5">5 KICKS</button>
+                    </div>
+                </div>
+
+                <div id="qmMatchOpt" class="qm-opt-row hidden">
+                    <span class="field-label">Durasi per Babak</span>
+                    <div class="segmented-switch" id="qmHalfSelector">
+                        <button type="button" class="seg-btn" data-qmin="2">2m</button>
+                        <button type="button" class="seg-btn active-ucl" data-qmin="5">5m</button>
+                        <button type="button" class="seg-btn" data-qmin="10">10m</button>
+                    </div>
+                </div>
+
+                <!-- Team Matchup Cards -->
+                <div class="qm-versus-row">
+                    <button id="btnQmPickA" type="button" class="qm-team-card">
+                        <span class="qm-team-bar" id="qmBarA"></span>
+                        <div class="qm-team-badge" id="qmBadgeA"></div>
+                        <span class="qm-team-name" id="qmNameA">Paris SG</span>
+                        <span class="qm-team-hint">Klik untuk ganti</span>
+                    </button>
+
+                    <div class="qm-vs-center">
+                        <span class="qm-vs-badge">VS</span>
+                        <button id="btnQmRandomize" type="button" class="qm-random-btn" title="Acak 2 tim">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                <path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>
+                            </svg>
+                            <span>Acak</span>
+                        </button>
+                    </div>
+
+                    <button id="btnQmPickB" type="button" class="qm-team-card">
+                        <span class="qm-team-bar" id="qmBarB"></span>
+                        <div class="qm-team-badge" id="qmBadgeB"></div>
+                        <span class="qm-team-name" id="qmNameB">Arsenal</span>
+                        <span class="qm-team-hint">Klik untuk ganti</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button id="btnCancelQuickMatch" type="button" class="btn-ghost-action">Batal</button>
+                <button id="btnStartQuickMatch" type="button" class="arcade-btn arcade-btn-primary">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4.5v15l13-7.5L6 4.5Z"/></svg>
+                    <span>KICK OFF</span>
+                </button>
+            </div>
+        </div>
     </div>
 
     <!-- ====================================================================
