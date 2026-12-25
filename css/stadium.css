@@ -1528,11 +1528,16 @@ body.clean-broadcast .broadcast-exit-pill {
     .l1-pips-row { padding: 5px 8px; gap: 4px; }
     .l1-pip { width: 20px; height: 20px; font-size: 9px; }
 
-    .trigger-btn { height: 64px; padding: 0 12px; }
-    .trigger-label { font-size: 22px; }
-    .trigger-sub { font-size: 9px; }
+    .control-zone .zone-header { display: none; }
+    .control-zone { gap: 10px; }
+    .trigger-btn { height: 54px; padding: 0 12px; justify-content: center; text-align: center; }
+    .trigger-label { font-size: 20px; }
+    .trigger-sub { display: none; }
     .keycap { display: none; }
-    .control-zone, .ledger-zone { padding: 14px 12px 16px; }
-    .clock-big { font-size: 22px; }
+    .mini-chips-group .field-label { display: none; }
+    .control-zone, .ledger-zone { padding: 12px 10px 14px; }
+    .clock-big { font-size: 20px; }
     .match-clock-strip { padding: 8px 10px; gap: 8px; }
+    .secondary-bar { padding-top: 10px; }
+    .desk-btn { height: 30px; padding: 0 10px; font-size: 10px; }
 }

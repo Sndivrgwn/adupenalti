@@ -890,8 +890,12 @@
 }
 
 @media (max-width: 720px) {
-    .bracket-header { padding: 14px; }
-    .bracket-canvas-wrap { padding: 18px 14px 28px; }
+    .bracket-header { padding: 12px 10px; gap: 10px; }
+    .tournament-meta-row { display: none; }
+    .tournament-name-heading { font-size: 22px; }
+    .bracket-canvas-wrap { padding: 14px 10px 24px; }
+    .pan-hint-bar { display: none; }
+    .match-card-foot { display: none; }
     .setup-grid { grid-template-columns: 1fr; }
     .roster-grid { grid-template-columns: 1fr; }
     .picker-grid { grid-template-columns: 1fr; }

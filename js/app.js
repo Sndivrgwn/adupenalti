@@ -1436,7 +1436,7 @@
 
     function formatGoalSummaryHTML(goals, side) {
         const list = goals.filter((g) => g.team === side);
-        if (!list.length) return `<span style="font-family:var(--font-mono); font-size:10px; color:var(--ink-muted);">BELUM ADA GOL</span>`;
+        if (!list.length) return '';
         return list.map((g) => {
             const minTxt = ME.formatGoalMinute(g);
             const who = g.scorer ? `${g.scorer} ` : '';

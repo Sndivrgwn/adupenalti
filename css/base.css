@@ -518,8 +518,12 @@ button:disabled {
         gap: 8px;
     }
     .on-air-tag {
-        padding: 3px 6px;
-        font-size: 9px;
+        padding: 0;
+        background: none;
+        border: none;
+    }
+    .on-air-tag span:last-child {
+        display: none;
     }
     .brand-title {
         font-size: 15px;
