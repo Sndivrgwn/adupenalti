@@ -12,7 +12,7 @@
 
     const STORAGE_KEY = 'stadium_penalty_tournament_v4';
     const LIBRARY_KEY = 'stadium_penalty_library_v1';
-    const MAX_TEAMS = 20;
+    const MAX_TEAMS = 36;
     let saveTimer = null;
 
     function generateId() {
@@ -213,6 +213,12 @@
         teams = null,
         startEmpty = false,
         randomizeDraw = false,
+        regionalSplit = false,
+        tieBreaker = 'h2h',
+        matchesPerTeam = 0,
+        broadcastSkin = '',
+        logo = '',
+        regulationsSummary = '',
     }) {
         const validMode = ['knockout', 'group_knockout', 'league'].includes(mode) ? mode : 'knockout';
         const validPlayMode = validMode === 'knockout' ? (playMode === 'penalties' ? 'penalties' : 'match') : 'match';
@@ -223,11 +229,14 @@
         if (validMode === 'group_knockout') {
             teamCount = Math.max(4, Math.min(MAX_TEAMS, teamCount));
         }
-        const maxGroups = Math.min(6, Math.max(2, Math.floor(teamCount / 2)));
-        const validGroupCount = Math.max(2, Math.min(maxGroups, Math.round(Number(groupCount) || 2)));
+        const validMatchesPerTeam = Math.max(0, Math.min(20, Math.round(Number(matchesPerTeam) || 0)));
+        const minGroups = validMatchesPerTeam > 0 ? 1 : 2;
+        const maxGroups = Math.min(8, Math.max(minGroups, Math.floor(teamCount / 2)));
+        const validGroupCount = Math.max(minGroups, Math.min(maxGroups, Math.round(Number(groupCount) || 2)));
         const minGroupSize = Math.floor(teamCount / validGroupCount);
-        const validQualifyPerGroup = Math.max(1, Math.min(minGroupSize >= 2 ? 2 : 1, Math.round(Number(qualifyPerGroup) || 1)));
-        const maxExtra = minGroupSize > validQualifyPerGroup ? validGroupCount : 0;
+        const maxQPer = validMatchesPerTeam > 0 ? Math.min(16, minGroupSize) : (minGroupSize >= 2 ? 2 : 1);
+        const validQualifyPerGroup = Math.max(1, Math.min(maxQPer, Math.round(Number(qualifyPerGroup) || 1)));
+        const maxExtra = (validMatchesPerTeam === 0 && minGroupSize > validQualifyPerGroup) ? validGroupCount : 0;
         const validBestExtra = Math.max(0, Math.min(maxExtra, Math.round(Number(bestExtraCount) || 0)));
 
         const defaults = getDefaultTeams(theme, MAX_TEAMS);
@@ -247,6 +256,8 @@
             updatedAt: Date.now(),
             name: (name || (theme === 'liga1' ? 'BRI LIGA 1' : 'UEFA CHAMPIONS LEAGUE')).trim(),
             theme,
+            broadcastSkin: broadcastSkin || (theme === 'liga1' ? 'original' : 'ucl'),
+            logo: logo || '',
             mode: validMode,
             playMode: validPlayMode,
             halfMinutes: validHalf,
@@ -256,6 +267,10 @@
             groupCount: validGroupCount,
             qualifyPerGroup: validQualifyPerGroup,
             bestExtraCount: validBestExtra,
+            regionalSplit: Boolean(regionalSplit),
+            tieBreaker: tieBreaker || (validMode === 'league' || validMatchesPerTeam > 0 ? 'gd' : 'h2h'),
+            matchesPerTeam: validMatchesPerTeam,
+            regulationsSummary: regulationsSummary || '',
             size: teamCount,
             regularKicks: regularKicks === 3 ? 3 : 5,
             includeThirdPlace: Boolean(includeThirdPlace),
@@ -296,6 +311,9 @@
                 groupCount: base.groupCount,
                 doubleRound: base.homeAwayLeague,
                 halfMinutes: validHalf,
+                preserveOrder: !randomizeDraw,
+                regionalSplit: base.regionalSplit,
+                matchesPerTeam: base.matchesPerTeam,
             });
             const koSize = Math.max(2, Math.min(MAX_TEAMS, base.groupCount * base.qualifyPerGroup + base.bestExtraCount));
             const ko = buildKnockoutStructure({

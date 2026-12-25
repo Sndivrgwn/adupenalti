@@ -49,7 +49,23 @@
                     <span class="btn-text">+ BARU</span>
                 </button>
 
-                <div class="segmented-switch" role="group" aria-label="Broadcast Theme">
+                <div class="skin-picker-wrap" title="Tema Scoreboard Siaran TV">
+                    <select id="selectBroadcastSkin" class="skin-select" aria-label="Broadcast Scoreboard Skin">
+                        <option value="ucl">TV: UCL</option>
+                        <option value="uel">TV: UEL</option>
+                        <option value="uecl">TV: UECL</option>
+                        <option value="afc">TV: AFC (UNGU)</option>
+                        <option value="epl">TV: EPL</option>
+                        <option value="bri">TV: BRI LIGA</option>
+                        <option value="original">ORIGINAL</option>
+                    </select>
+                </div>
+
+                <button id="btnToggleScorePos" type="button" class="tool-btn" title="Ubah posisi scoreboard: Bawah (Full Bar) atau Kiri Atas (TV Bug)">
+                    <span class="btn-text" id="scorePosLabel">POS: BAWAH</span>
+                </button>
+
+                <div class="segmented-switch hidden" role="group" aria-label="Broadcast Theme">
                     <button id="btnThemeUCL" type="button" class="seg-btn active-ucl">UCL</button>
                     <button id="btnThemeLiga1" type="button" class="seg-btn">LIGA 1</button>
                 </div>
@@ -237,10 +253,11 @@
                 <!-- Broadcast Graphics Layer -->
                 <div class="stage-overlay">
                     <div class="stage-top-row">
-                        <!-- THEME 1A: UCL LIVE MATCH SCOREBUG (NORMAL MATCH / ET) -->
-                        <div id="uclMatchContainer" class="ucl-container hidden">
+                        <!-- THEME 1A: TV BROADCAST LIVE MATCH SCOREBUG (UCL / UEL / UECL / AFC / EPL / BRI) -->
+                        <div id="uclMatchContainer" class="ucl-container hidden" data-skin="ucl">
                             <div class="ucl-match-bug">
                                 <div class="ucl-match-main">
+                                    <div id="uclMatchCompLogoWrap" class="ucl-comp-logo-cell hidden"></div>
                                     <div class="ucl-clock-cell">
                                         <span id="uclClockPhase" class="ucl-clock-phase">1ST</span>
                                         <span id="uclClockTime" class="ucl-clock-time">00:00</span>
@@ -311,10 +328,34 @@
                             <span class="stakes-kicker" id="stakesKicker">MATCH POINT</span>
                             <span class="stakes-label" id="stakesLabel">SCORE TO WIN</span>
                         </div>
+
+                        <!-- Broadcast On-Screen Live Standings ("AS IT STANDS") -->
+                        <aside id="liveStandingsOverlay" class="live-table-overlay" aria-live="polite">
+                            <div class="live-table-head">
+                                <div class="live-table-title-wrap">
+                                    <span class="live-table-dot"></span>
+                                    <span id="liveTableOverlayTitle" class="live-table-title">LIVE KLASEMEN</span>
+                                </div>
+                                <button id="btnCloseLiveOverlay" type="button" class="live-table-close" title="Sembunyikan overlay">&times;</button>
+                            </div>
+                            <table class="live-table-mini">
+                                <thead>
+                                    <tr>
+                                        <th class="col-pos">#</th>
+                                        <th class="col-delta"></th>
+                                        <th class="col-team">TIM</th>
+                                        <th>P</th>
+                                        <th>GD</th>
+                                        <th class="col-pts">PTS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="liveTableOverlayBody"></tbody>
+                            </table>
+                        </aside>
                     </div>
 
-                    <!-- THEME 2: LIGA 1 LOWER-THIRD BROADCAST BAR -->
-                    <div id="liga1LayoutContainer" class="liga1-container hidden">
+                    <!-- LOWER-THIRD FULL-WIDTH BROADCAST BAR (DEFAULT FOR ALL SKINS + PENALTIES) -->
+                    <div id="liga1LayoutContainer" class="liga1-container hidden" data-skin="bri">
                         <div class="l1-meta-bar">
                             <div class="l1-badges">
                                 <div class="l1-brand-tag" id="l1MatchTag">LIGA <span>1</span> // QF 1</div>
@@ -492,6 +533,13 @@
                             </button>
                         </div>
 
+                        <!-- STADIUM SFX / CHANT SOUNDBOARD -->
+                        <div class="sfx-chant-bar" id="sfxChantBar">
+                            <span class="field-label sfx-label">SFX CHANT</span>
+                            <div class="sfx-chips-wrap" id="sfxChantChips"></div>
+                            <button id="btnStopChant" type="button" class="mini-action-chip is-red hidden" title="Hentikan chant aktif">STOP</button>
+                        </div>
+
                         <div class="secondary-bar">
                             <div id="firstKickerGroup" class="first-kicker-group">
                                 <span class="field-label">Tendang Duluan</span>
@@ -502,6 +550,9 @@
                             </div>
 
                             <div class="action-cluster">
+                                <button id="btnToggleLiveTableOverlay" type="button" class="desk-btn hidden" title="Tampilkan / Pin Live Klasemen di Layar Stadion">
+                                    <span>LIVE TABLE TV</span>
+                                </button>
                                 <button id="btnDeskBracket" type="button" class="desk-btn">
                                     <span id="deskBackBtnLabel">KE BRACKET</span>
                                 </button>
@@ -526,11 +577,15 @@
                         <div class="zone-header">
                             <div class="zone-title">
                                 <span id="ledgerTitle">SHOOTOUT LEDGER</span>
+                                <div id="ledgerModeTabs" class="segmented-switch ledger-tabs hidden" role="tablist">
+                                    <button id="btnTabTimeline" type="button" class="seg-btn active-ucl" role="tab">TIMELINE</button>
+                                    <button id="btnTabLiveStandings" type="button" class="seg-btn" role="tab">LIVE KLASEMEN</button>
+                                </div>
                             </div>
                             <span class="up-next-readout" id="historyCount">0 KICKS</span>
                         </div>
 
-                        <div class="ledger-table-wrap">
+                        <div id="ledgerTimelinePane" class="ledger-table-wrap">
                             <table class="ledger-table">
                                 <thead>
                                     <tr>
@@ -540,6 +595,22 @@
                                     </tr>
                                 </thead>
                                 <tbody id="ledgerBody"></tbody>
+                            </table>
+                        </div>
+
+                        <div id="ledgerStandingsPane" class="ledger-table-wrap live-standings-wrap hidden">
+                            <table class="ledger-table live-standings-table">
+                                <thead>
+                                    <tr>
+                                        <th class="col-pos">#</th>
+                                        <th class="col-delta">Δ</th>
+                                        <th class="col-club">KLUB</th>
+                                        <th class="col-num">P</th>
+                                        <th class="col-num">GD</th>
+                                        <th class="col-pts">PTS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="liveStandingsBody"></tbody>
                             </table>
                         </div>
                     </div>
@@ -571,31 +642,57 @@
             </div>
 
             <form id="tournamentForm">
-                <!-- STEP 1: FORMAT & IDENTITY -->
+                <!-- STEP 1: TEMPLATE FIRST, OR CUSTOM -->
                 <div id="wizardStep1">
-                    <div class="mode-cards-grid" id="modeCardsGrid">
-                        <button type="button" class="mode-card selected" data-mode="knockout">
-                            <span class="mode-card-title">KNOCKOUT</span>
-                            <span class="mode-card-desc">Bagan fase gugur modular 1–16 tim, 1 Leg atau 2 Leg Home/Away, otomatis BYE.</span>
-                        </button>
-                        <button type="button" class="mode-card" data-mode="group_knockout">
-                            <span class="mode-card-title">FASE GRUP + GUGUR</span>
-                            <span class="mode-card-desc">Ala UCL / Piala Dunia: 2 atau 4 grup, juara &amp; runner-up lolos ke Bracket.</span>
-                        </button>
-                        <button type="button" class="mode-card" data-mode="league">
-                            <span class="mode-card-title">LIGA PENUH</span>
-                            <span class="mode-card-desc">Ala BRI Liga 1 / Premier League: klasemen round-robin penuh (1 atau 2 putaran).</span>
-                        </button>
+                    <div class="template-browser primary-browser">
+                        <div class="template-browser-head">
+                            <span class="field-label">PILIH KOMPETISI TEMPLATE ATAU BUAT KUSTOM</span>
+                            <div class="segmented-switch" id="templateBrowserTabs">
+                                <button type="button" class="seg-btn active-ucl" data-tpl-tab="tournaments">TURNAMEN (7)</button>
+                                <button type="button" class="seg-btn" data-tpl-tab="leagues">LIGA (14)</button>
+                                <button type="button" class="seg-btn" data-tpl-tab="custom">+ BUAT KUSTOM</button>
+                            </div>
+                        </div>
+
+                        <div id="templateCardsGrid" class="template-cards-grid"></div>
+                        <div id="templateRegBanner" class="template-reg-banner hidden"></div>
+
+                        <!-- Custom Mode Cards (shown when "+ BUAT KUSTOM" tab is active) -->
+                        <div id="customModeSection" class="hidden">
+                            <div class="mode-cards-grid" id="modeCardsGrid">
+                                <button type="button" class="mode-card selected" data-mode="knockout">
+                                    <span class="mode-card-title">KNOCKOUT</span>
+                                    <span class="mode-card-desc">Bagan fase gugur modular 1–36 tim, 1 Leg atau 2 Leg Home/Away, otomatis BYE.</span>
+                                </button>
+                                <button type="button" class="mode-card" data-mode="group_knockout">
+                                    <span class="mode-card-title">FASE GRUP + GUGUR</span>
+                                    <span class="mode-card-desc">Ala UCL / ACL2 / Piala Dunia: 2–8 grup, juara &amp; runner-up lolos ke Bracket.</span>
+                                </button>
+                                <button type="button" class="mode-card" data-mode="league">
+                                    <span class="mode-card-title">LIGA PENUH</span>
+                                    <span class="mode-card-desc">Ala BRI Super League / Premier League: klasemen round-robin penuh (1 atau 2 putaran).</span>
+                                </button>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="setup-grid">
+                    <div class="setup-grid" style="margin-top:12px;">
                         <div class="input-group">
-                            <label for="inputTournamentName">Nama Turnamen (Tampil di Header &amp; LED Stadion)</label>
+                            <label for="inputTournamentName">Nama Turnamen / Liga (Header &amp; LED Stadion)</label>
                             <input id="inputTournamentName" type="text" maxlength="42" required class="text-input" placeholder="Misal: UEFA CHAMPIONS LEAGUE 2026">
                         </div>
                         <div class="input-group">
-                            <label>Tema Siaran</label>
-                            <div class="segmented-switch" id="wizardThemeSelector">
+                            <label for="wizardSkinSelect">Tampilan Scoreboard TV</label>
+                            <select id="wizardSkinSelect" class="text-input" style="height:36px; cursor:pointer;">
+                                <option value="ucl">UCL Broadcast (Biru Navy)</option>
+                                <option value="uel">UEL Broadcast (Hitam &amp; Oranye)</option>
+                                <option value="uecl">UECL Broadcast (Hitam &amp; Hijau Neon)</option>
+                                <option value="afc">AFC Broadcast (ACLE / ACL2 Ungu &amp; Emas)</option>
+                                <option value="epl">Premier League Broadcast (Ungu &amp; Mint)</option>
+                                <option value="bri">BRI Super League TV (Biru &amp; Emas)</option>
+                                <option value="original">Original Stadium Desk (Lower-Third)</option>
+                            </select>
+                            <div class="segmented-switch hidden" id="wizardThemeSelector">
                                 <button type="button" class="seg-btn active-ucl" data-theme="ucl">UCL</button>
                                 <button type="button" class="seg-btn" data-theme="liga1">LIGA 1</button>
                             </div>
@@ -628,19 +725,19 @@
                         </div>
 
                         <div class="rule-box">
-                            <label class="field-label" for="inputSizeNumber">Jumlah Tim (Maks 20)</label>
+                            <label class="field-label" for="inputSizeNumber">Jumlah Tim (Maks 36)</label>
                             <div class="team-count-stepper" style="height:36px;">
                                 <button id="btnDraftSizeMinus" type="button" class="stepper-btn" aria-label="Kurangi jumlah tim">-</button>
-                                <input id="inputSizeNumber" type="number" min="1" max="20" value="8" class="size-stepper-input">
+                                <input id="inputSizeNumber" type="number" min="1" max="36" value="8" class="size-stepper-input">
                                 <button id="btnDraftSizePlus" type="button" class="stepper-btn" aria-label="Tambah jumlah tim">+</button>
                             </div>
                             <div class="size-quick-chips" id="sizeQuickChips">
-                                <button type="button" class="preset-chip" data-size="4">4</button>
-                                <button type="button" class="preset-chip" data-size="6">6</button>
                                 <button type="button" class="preset-chip" data-size="8">8</button>
                                 <button type="button" class="preset-chip" data-size="12">12</button>
                                 <button type="button" class="preset-chip" data-size="16">16</button>
                                 <button type="button" class="preset-chip" data-size="20">20</button>
+                                <button type="button" class="preset-chip" data-size="24">24</button>
+                                <button type="button" class="preset-chip" data-size="32">32</button>
                             </div>
                             <div id="sizeStructureNote" class="size-structure-note">8 TIM → BAGAN 8 SLOT PENUH</div>
                         </div>
@@ -649,7 +746,7 @@
                             <label class="field-label">Format Leg, Grup &amp; Penentuan</label>
                             <div id="groupConfigBox" class="hidden" style="display:flex; flex-direction:column; gap:8px; padding-bottom:6px; border-bottom:1px solid var(--border-hairline);">
                                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-                                    <span class="field-label">Jumlah Grup (2–6)</span>
+                                    <span class="field-label">Jumlah Grup (2–8)</span>
                                     <div class="team-count-stepper" style="height:28px;">
                                         <button id="btnGroupMinus" type="button" class="stepper-btn">-</button>
                                         <span id="groupCountVal" class="stepper-val" style="min-width:62px; font-size:13px;">2 GRUP</span>
@@ -702,18 +799,38 @@
                 <!-- STEP 3: TEAM ROSTER -->
                 <div id="wizardStep3" class="hidden">
                     <div class="preset-row">
-                        <span class="field-label" style="margin-right:6px;">Isi Daftar Tim:</span>
+                        <span class="field-label" style="margin-right:4px;">Daftar Tim:</span>
                         <button type="button" class="preset-chip" id="btnPresetUCL">Klub UCL</button>
                         <button type="button" class="preset-chip" id="btnPresetLiga1">Klub Liga 1</button>
                         <button type="button" class="preset-chip" id="btnPresetTimnas">Timnas</button>
                         <button type="button" class="preset-chip" id="btnShuffleDraft">Acak Urutan</button>
+                        <button type="button" class="preset-chip quota-toggle-chip" id="btnToggleQuotaBuilder">ATUR KUOTA LIGA</button>
+                        <button type="button" class="preset-chip roster-clear-chip" id="btnClearAllDraft">KOSONGKAN SEMUA</button>
+                        <button type="button" class="preset-chip hidden" id="btnAutoFillDraft">AUTO-FILL SISA</button>
                         <label class="toggle-check" id="startEmptyOption" style="margin-left:auto;">
                             <input id="inputStartEmpty" type="checkbox">
                             <span>Mulai Bracket Kosong</span>
                         </label>
                     </div>
 
-                    <div class="roster-grid" id="rosterEditorGrid"></div>
+                    <!-- COUNTRY / LEAGUE SLOT QUOTA CUSTOMIZER (FOR ACLE, ACL2, UCL, ETC.) -->
+                    <div id="quotaBuilderBox" class="quota-builder-box hidden">
+                        <div class="quota-builder-head">
+                            <div>
+                                <span class="quota-builder-title" id="quotaBuilderTitle">ALOKASI KUOTA LIGA / NEGARA</span>
+                                <span class="quota-builder-sub" id="quotaBuilderTotal">TOTAL: 16 / 20 TIM</span>
+                            </div>
+                            <div class="quota-add-row">
+                                <select id="selectAddQuotaLeague" class="md-select" style="height:28px; font-size:10px;"></select>
+                                <button id="btnAddQuotaLeague" type="button" class="preset-chip">+ TAMBAH LIGA</button>
+                                <button id="btnApplyQuotas" type="button" class="desk-btn gold" style="height:28px; font-size:10px;">TERAPKAN KUOTA</button>
+                            </div>
+                        </div>
+                        <div id="quotaRowsList" class="quota-rows-list"></div>
+                    </div>
+
+                    <div id="rosterStatusHint" class="roster-status-hint">KLIK SLOT MANA SAJA UNTUK PILIH / GANTI TIM DARI DATABASE 14 LIGA</div>
+                    <div class="roster-visual-wrap" id="rosterEditorGrid"></div>
                 </div>
 
                 <div class="modal-footer" style="justify-content:space-between;">
@@ -828,7 +945,8 @@
             </div>
 
             <div class="picker-tabs" id="pickerTabs">
-                <button type="button" class="picker-tab active" data-tab="liga1">LIGA 1</button>
+                <button type="button" class="picker-tab active" data-tab="all_leagues">SEMUA LIGA &amp; AFC/UEFA</button>
+                <button type="button" class="picker-tab" data-tab="liga1">LIGA 1</button>
                 <button type="button" class="picker-tab" data-tab="ucl">UCL / EROPA</button>
                 <button type="button" class="picker-tab" data-tab="national">TIMNAS</button>
                 <button type="button" class="picker-tab" data-tab="online">CARI ONLINE (API)</button>
@@ -838,6 +956,7 @@
             <!-- Browse / Search Section -->
             <div id="pickerBrowseSection">
                 <div class="picker-search-row">
+                    <select id="pickerLeagueFilter" class="md-select hidden" style="height:36px; max-width:190px;"></select>
                     <input id="pickerSearchInput" type="text" class="text-input" placeholder="Cari nama klub atau kode tim...">
                     <button id="btnPickerSearch" type="button" class="btn-primary-action hidden" style="padding:0 16px; height:36px;">CARI</button>
                 </div>
@@ -1032,6 +1151,7 @@
     <script src="js/match.js"></script>
     <script src="js/shootout.js"></script>
     <script src="js/teams.js"></script>
+    <script src="js/competitions.js"></script>
     <script src="js/league.js"></script>
     <script src="js/bracket.js"></script>
     <script src="js/app.js"></script>

@@ -544,6 +544,652 @@
     line-height: 1.4;
 }
 
+/* ==========================================================================
+   QUICK TEMPLATE BROWSER (14 LEAGUES + 7 TOURNAMENTS) & QUOTA BUILDER
+   ========================================================================== */
+.template-browser {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-hairline);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.template-browser.primary-browser {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+}
+
+.template-browser-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.template-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+    gap: 10px;
+    max-height: 290px;
+    overflow-y: auto;
+    padding: 2px 4px 4px 2px;
+}
+
+.template-card {
+    position: relative;
+    padding: 14px 10px 12px;
+    background: linear-gradient(180deg, #0b1220 0%, #070b12 100%);
+    border: 1px solid var(--border-strong);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 132px;
+    transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+}
+
+.template-card:hover {
+    border-color: rgba(255, 255, 255, 0.45);
+    background: linear-gradient(180deg, #131f35 0%, #0a101c 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45);
+}
+
+.template-card.selected {
+    border-color: var(--l1-gold);
+    background: linear-gradient(180deg, rgba(245, 184, 0, 0.16) 0%, rgba(12, 18, 30, 0.96) 100%);
+    box-shadow: 0 0 0 1px rgba(245, 184, 0, 0.35), 0 10px 24px rgba(0, 0, 0, 0.5);
+}
+
+.template-tile-pill {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    padding: 1px 5px;
+    background: rgba(5, 9, 18, 0.85);
+    border: 1px solid var(--border-strong);
+    font-family: var(--font-mono);
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--ink-secondary);
+}
+
+.template-card.selected .template-tile-pill {
+    border-color: rgba(245, 184, 0, 0.65);
+    color: var(--l1-gold);
+}
+
+.comp-logo-box.lg {
+    width: 62px;
+    height: 62px;
+    padding: 7px;
+    margin-top: 8px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+    transition: transform 160ms ease;
+}
+
+.template-card:hover .comp-logo-box.lg {
+    transform: scale(1.06);
+}
+
+.comp-logo-box.lg .comp-logo-fb {
+    font-size: 18px;
+}
+
+.template-tile-name {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #ffffff;
+    line-height: 1.15;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.template-card.selected .template-tile-name {
+    color: var(--l1-gold);
+}
+
+.template-tile-sub {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+}
+
+.template-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.template-card-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    min-width: 0;
+}
+
+.template-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    flex: 1;
+}
+
+.comp-logo-box {
+    width: 30px;
+    height: 30px;
+    padding: 3px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.comp-logo-box.sm {
+    width: 24px;
+    height: 24px;
+    padding: 2px;
+}
+
+.comp-logo-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.comp-logo-fb {
+    font-family: var(--font-display);
+    font-size: 10px;
+    font-weight: 800;
+    color: #0b1324;
+    letter-spacing: 0.04em;
+}
+
+.quota-row-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+}
+
+.template-card-name {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.template-card.selected .template-card-name {
+    color: var(--l1-gold);
+}
+
+.template-card-badge {
+    padding: 1px 5px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid var(--border-strong);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--ink-secondary);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.template-card-meta {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--ink-muted);
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.template-reg-banner {
+    padding: 8px 10px;
+    background: rgba(245, 184, 0, 0.08);
+    border: 1px solid rgba(245, 184, 0, 0.4);
+    border-left: 3px solid var(--l1-gold);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--l1-gold);
+    line-height: 1.45;
+}
+
+/* Country / League Quota Customizer (Step 3) */
+.quota-toggle-chip {
+    border-color: rgba(245, 184, 0, 0.5) !important;
+    color: var(--l1-gold) !important;
+}
+
+.quota-toggle-chip.is-active {
+    background: rgba(245, 184, 0, 0.18) !important;
+    border-color: var(--l1-gold) !important;
+    color: #ffffff !important;
+}
+
+.quota-builder-box {
+    margin-bottom: 12px;
+    padding: 12px;
+    background: #070b12;
+    border: 1px solid rgba(245, 184, 0, 0.4);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.quota-builder-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-hairline);
+}
+
+.quota-builder-title {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--l1-gold);
+}
+
+.quota-builder-sub {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.quota-add-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.quota-rows-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 6px;
+}
+
+.quota-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px;
+    background: #0c1320;
+    border: 1px solid var(--border-hairline);
+}
+
+.quota-row-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.quota-row-name {
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.quota-row-country {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--ink-muted);
+}
+
+.quota-row-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.quota-row-controls .stepper-btn {
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+}
+
+.quota-row-val {
+    min-width: 22px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+.quota-row-del {
+    width: 22px;
+    height: 24px;
+    background: transparent;
+    border: none;
+    color: var(--ink-muted);
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.quota-row-del:hover {
+    color: #ff6b6b;
+}
+
+/* Per-Slot Team Swap Button in Step 3 Roster */
+.roster-name-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+}
+
+.roster-league-tag {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--ink-muted);
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.roster-pick-btn {
+    height: 30px;
+    padding: 0 8px;
+    background: #0c1422;
+    border: 1px solid var(--border-strong);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #93c5fd;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.roster-pick-btn:hover {
+    border-color: var(--l1-gold);
+    color: var(--l1-gold);
+    background: rgba(245, 184, 0, 0.12);
+}
+
+/* ==========================================================================
+   VISUAL STEP 3 ROSTER: GROUP CARDS & LEAGUE SLOT TABLE (CLICK-TO-PICK)
+   ========================================================================== */
+.roster-clear-chip {
+    border-color: rgba(239, 35, 60, 0.45) !important;
+    color: #ff8080 !important;
+}
+
+.roster-clear-chip:hover {
+    background: rgba(239, 35, 60, 0.16) !important;
+    color: #ffffff !important;
+}
+
+.roster-status-hint {
+    margin-bottom: 10px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.roster-visual-wrap {
+    max-height: 360px;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+
+.wizard-groups-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.wizard-group-card {
+    background: #070b12;
+    border: 1px solid var(--border-strong);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.wizard-group-head {
+    padding: 7px 11px;
+    background: rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid var(--border-hairline);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.wizard-group-title {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    color: #ffffff;
+}
+
+.wizard-group-sub {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--ink-muted);
+}
+
+.wizard-slot-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.wizard-slot-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.wizard-slot-row:last-child {
+    border-bottom: none;
+}
+
+.wizard-slot-row:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.wizard-slot-row.is-empty {
+    background: rgba(255, 255, 255, 0.015);
+    border-left: 3px dashed rgba(148, 163, 184, 0.35);
+}
+
+.wizard-slot-row.is-empty:hover {
+    background: rgba(245, 184, 0, 0.08);
+    border-left-color: var(--l1-gold);
+}
+
+.wizard-slot-num {
+    width: 18px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    flex-shrink: 0;
+}
+
+.wizard-slot-color {
+    width: 4px;
+    height: 22px;
+    flex-shrink: 0;
+}
+
+.wizard-slot-logo {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.wizard-slot-logo-fallback {
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--border-strong);
+    font-family: var(--font-display);
+    font-size: 10px;
+    font-weight: 800;
+    color: #ffffff;
+    flex-shrink: 0;
+}
+
+.wizard-slot-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+}
+
+.wizard-slot-name {
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 700;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wizard-slot-origin {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--ink-muted);
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wizard-slot-empty-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--l1-gold);
+    flex: 1;
+}
+
+.wizard-slot-abbr {
+    padding: 2px 6px;
+    background: #0d1524;
+    border: 1px solid var(--border-strong);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--ink-secondary);
+    flex-shrink: 0;
+}
+
+.wizard-slot-clear {
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    color: var(--ink-muted);
+    font-size: 15px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.wizard-slot-clear:hover {
+    color: #ff6b6b;
+}
+
+.wizard-league-table-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+}
+
+.wizard-league-table-grid .wizard-slot-row {
+    background: #070b12;
+    border: 1px solid var(--border-hairline);
+}
+
+.wizard-league-table-grid .wizard-slot-row:hover {
+    border-color: rgba(255, 255, 255, 0.35);
+    background: #0d1524;
+}
+
+@media (max-width: 720px) {
+    .wizard-groups-grid,
+    .wizard-league-table-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 @media (max-width: 960px) {
     .league-split,
     .groups-grid,
