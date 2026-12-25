@@ -556,24 +556,26 @@
         }).join('');
 
         return `
-            <table class="standings-table">
-                <thead>
-                    <tr>
-                        <th style="width:32px;">#</th>
-                        <th class="col-club">KLUB</th>
-                        <th>M</th>
-                        <th>W</th>
-                        <th>D</th>
-                        <th>L</th>
-                        <th>GM</th>
-                        <th>GK</th>
-                        <th>SG</th>
-                        <th>PTS</th>
-                        ${isFullLeague ? '<th>FORM</th>' : ''}
-                    </tr>
-                </thead>
-                <tbody>${bodyRows}</tbody>
-            </table>
+            <div class="table-scroll-wrap">
+                <table class="standings-table">
+                    <thead>
+                        <tr>
+                            <th style="width:30px;">#</th>
+                            <th class="col-club">KLUB</th>
+                            <th>M</th>
+                            <th>W</th>
+                            <th>D</th>
+                            <th>L</th>
+                            <th>GM</th>
+                            <th>GK</th>
+                            <th>SG</th>
+                            <th>PTS</th>
+                            ${isFullLeague ? '<th>FORM</th>' : ''}
+                        </tr>
+                    </thead>
+                    <tbody>${bodyRows}</tbody>
+                </table>
+            </div>
         `;
     }
 
@@ -804,23 +806,25 @@
                     <span class="panel-block-title">${titleText}</span>
                     <span class="panel-block-sub" style="color:var(--l1-gold);">TOP ${bestExtra} LOLOS KE FASE GUGUR</span>
                 </div>
-                <table class="standings-table">
-                    <thead>
-                        <tr>
-                            <th style="width:32px;">#</th>
-                            <th class="col-club">KLUB</th>
-                            <th>M</th>
-                            <th>W</th>
-                            <th>D</th>
-                            <th>L</th>
-                            <th>GM</th>
-                            <th>GK</th>
-                            <th>SG</th>
-                            <th>PTS</th>
-                        </tr>
-                    </thead>
-                    <tbody>${bodyRows}</tbody>
-                </table>
+                <div class="table-scroll-wrap">
+                    <table class="standings-table">
+                        <thead>
+                            <tr>
+                                <th style="width:32px;">#</th>
+                                <th class="col-club">KLUB</th>
+                                <th>M</th>
+                                <th>W</th>
+                                <th>D</th>
+                                <th>L</th>
+                                <th>GM</th>
+                                <th>GK</th>
+                                <th>SG</th>
+                                <th>PTS</th>
+                            </tr>
+                        </thead>
+                        <tbody>${bodyRows}</tbody>
+                    </table>
+                </div>
             `;
             el.leagueBody.appendChild(extraBlock);
         }

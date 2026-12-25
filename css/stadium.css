@@ -1491,15 +1491,48 @@ body.clean-broadcast .broadcast-exit-pill {
 }
 
 @media (max-width: 720px) {
-    .stage-overlay { padding: 18px 14px 16px; }
-    .stadium-stage { min-height: 360px; }
-    .l1-board { grid-template-columns: 1fr; }
-    .l1-center-score { display: none; }
-    .l1-mobile-score { display: block; }
-    .l1-team-col.team-b .l1-team-head { flex-direction: row; text-align: left; border-top: 1px solid var(--border-hairline); }
-    .l1-team-col.team-b .l1-pips-row { justify-content: flex-start; }
-    .trigger-btn { height: 70px; padding: 0 14px; }
-    .trigger-label { font-size: 24px; }
+    .stage-overlay { padding: 12px 10px 12px; }
+    .stadium-stage { min-height: 310px; }
+    .layer-goalpost { width: clamp(165px, 44vw, 240px); }
+    .ucl-match-main { height: 36px; }
+    .ucl-clock-cell { min-width: 60px; padding: 0 7px; }
+    .ucl-clock-time { font-size: 13px; }
+    .ucl-match-team { padding: 0 7px; gap: 5px; }
+    .ucl-match-score-strip { min-width: 52px; padding: 0 7px; font-size: 22px; }
+    .ucl-abbr { font-size: 17px; width: 48px; }
+    .ucl-slot { width: 26px; height: 28px; font-size: 11px; }
+    .ucl-row { height: 34px; }
+    .ucl-score-box { width: 36px; font-size: 22px; }
+
+    /* Compact Horizontal Liga 1 Broadcast Bar on Mobile (never covers the pitch/goal!) */
+    .l1-meta-bar { gap: 6px; }
+    .l1-brand-tag, .l1-round-tag { padding: 3px 9px; font-size: 11px; }
+    .l1-turn-tag { display: none; }
+    .l1-board {
+        grid-template-columns: 1fr auto 1fr;
+    }
+    .l1-center-score {
+        display: flex;
+        min-width: 82px;
+        padding: 6px 10px;
+    }
+    .l1-center-label { font-size: 8px; letter-spacing: 0.1em; margin-bottom: 2px; }
+    .l1-score-pair { font-size: 28px; gap: 6px; }
+    .l1-score-sep { font-size: 16px; }
+    .l1-mobile-score { display: none; }
+    .l1-team-head { padding: 7px 8px; gap: 6px; }
+    .l1-color-bar { width: 4px; height: 26px; }
+    .l1-abbr-box { width: 34px; height: 26px; font-size: 14px; }
+    .l1-team-name { font-size: 13px; }
+    .l1-kicking-flag { display: none; }
+    .l1-pips-row { padding: 5px 8px; gap: 4px; }
+    .l1-pip { width: 20px; height: 20px; font-size: 9px; }
+
+    .trigger-btn { height: 64px; padding: 0 12px; }
+    .trigger-label { font-size: 22px; }
+    .trigger-sub { font-size: 9px; }
     .keycap { display: none; }
-    .control-zone, .ledger-zone { padding: 16px 14px 18px; }
+    .control-zone, .ledger-zone { padding: 14px 12px 16px; }
+    .clock-big { font-size: 22px; }
+    .match-clock-strip { padding: 8px 10px; gap: 8px; }
 }

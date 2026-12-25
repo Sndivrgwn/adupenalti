@@ -42,6 +42,15 @@
     border: 1px solid var(--border-strong);
     display: flex;
     flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.table-scroll-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
 }
 
 .panel-block-head {
@@ -541,5 +550,83 @@
     .mode-cards-grid,
     .wizard-rule-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 720px) {
+    .league-body {
+        padding: 12px 10px 24px;
+        gap: 14px;
+    }
+    .panel-block-head {
+        padding: 9px 10px;
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+    .panel-block-title {
+        font-size: 15px;
+    }
+    .standings-table {
+        font-size: 11px;
+    }
+    .standings-table th,
+    .standings-table td {
+        padding: 7px 5px;
+    }
+    .standings-name {
+        font-size: 12px;
+        max-width: 110px;
+    }
+    .matchday-bar {
+        padding: 7px 8px;
+        gap: 6px;
+    }
+    .matchday-bar .tool-btn {
+        padding: 0 8px;
+        font-size: 10px;
+    }
+    .md-select {
+        flex: 1;
+        min-width: 0;
+        font-size: 10px;
+    }
+    .fixtures-wrap {
+        padding: 8px;
+    }
+    .fixture-row {
+        gap: 6px;
+        padding: 7px 8px;
+    }
+    .fixture-team-name {
+        font-size: 13px;
+    }
+    .fixture-score-pill {
+        min-width: 44px;
+        padding: 2px 6px;
+        font-size: 14px;
+    }
+    .fixture-cta {
+        display: none;
+    }
+    .wizard-steps {
+        gap: 4px;
+        margin-bottom: 12px;
+    }
+    .wizard-step-pill {
+        padding: 6px 4px;
+        font-size: 9px;
+        letter-spacing: 0.04em;
+    }
+    .quick-score-box {
+        grid-template-columns: 1fr 52px auto 52px 1fr;
+        gap: 6px;
+        padding: 10px;
+    }
+    .quick-score-team {
+        font-size: 15px;
+    }
+    .quick-score-input {
+        height: 38px;
+        font-size: 22px;
     }
 }

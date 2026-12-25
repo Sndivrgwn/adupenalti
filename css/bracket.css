@@ -32,7 +32,8 @@
 .tournament-meta-row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    flex-wrap: wrap;
 }
 
 .meta-pill {
@@ -40,8 +41,9 @@
     font-family: var(--font-mono);
     font-size: 10px;
     font-weight: 700;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
+    white-space: nowrap;
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid var(--border-strong);
     color: var(--ink-secondary);
@@ -409,6 +411,7 @@
 .team-count-stepper {
     display: inline-flex;
     align-items: center;
+    width: fit-content;
     background: #0d131d;
     border: 1px solid var(--border-strong);
     height: 32px;
