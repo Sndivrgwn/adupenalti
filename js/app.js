@@ -617,7 +617,7 @@
     }
 
     function setBroadcastSkin(skin) {
-        const valid = ['ucl', 'uel', 'uecl', 'afc', 'epl', 'bri', 'original'].includes(skin) ? skin : 'ucl';
+        const valid = ['ucl', 'uel', 'uecl', 'wc26', 'aff', 'asian_cup', 'afc', 'epl', 'bri', 'original'].includes(skin) ? skin : 'ucl';
         tournament.broadcastSkin = valid;
         tournament.theme = (valid === 'original' || valid === 'bri') ? 'liga1' : 'ucl';
         BE.saveTournament(tournament);
@@ -3271,6 +3271,61 @@
         }
     }
 
+    let wizardDragFromIdx = null;
+
+    function attachWizardSlotDnD(row, slotIdx, isFilled) {
+        row.dataset.slotIdx = String(slotIdx);
+        if (isFilled) {
+            row.draggable = true;
+            row.addEventListener('dragstart', (e) => {
+                if (e.target && e.target.closest && e.target.closest('.wizard-slot-clear')) {
+                    e.preventDefault();
+                    return;
+                }
+                wizardDragFromIdx = slotIdx;
+                row.classList.add('is-dragging');
+                if (e.dataTransfer) {
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', String(slotIdx));
+                }
+            });
+            row.addEventListener('dragend', () => {
+                wizardDragFromIdx = null;
+                row.classList.remove('is-dragging');
+                if (el.rosterEditorGrid) {
+                    el.rosterEditorGrid.querySelectorAll('.is-drag-over').forEach((n) => n.classList.remove('is-drag-over'));
+                }
+            });
+        }
+
+        row.addEventListener('dragover', (e) => {
+            if (wizardDragFromIdx === null || wizardDragFromIdx === slotIdx) return;
+            e.preventDefault();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+            row.classList.add('is-drag-over');
+        });
+        row.addEventListener('dragleave', () => {
+            row.classList.remove('is-drag-over');
+        });
+        row.addEventListener('drop', (e) => {
+            e.preventDefault();
+            row.classList.remove('is-drag-over');
+            let fromIdx = wizardDragFromIdx;
+            if (fromIdx === null && e.dataTransfer) {
+                const parsed = parseInt(e.dataTransfer.getData('text/plain'), 10);
+                if (!Number.isNaN(parsed)) fromIdx = parsed;
+            }
+            wizardDragFromIdx = null;
+            if (fromIdx === null || fromIdx === slotIdx) return;
+            const teams = ui.draft.teams;
+            while (teams.length <= Math.max(fromIdx, slotIdx)) teams.push(null);
+            const tmp = teams[fromIdx];
+            teams[fromIdx] = teams[slotIdx];
+            teams[slotIdx] = tmp;
+            renderWizard();
+        });
+    }
+
     function buildWizardSlotRow(team, slotIdx, displayNum) {
         const row = document.createElement('div');
         if (!team) {
@@ -3280,6 +3335,7 @@
                 <span class="wizard-slot-empty-label">+ PILIH TIM</span>
             `;
             row.addEventListener('click', () => openWizardSlotPicker(slotIdx));
+            attachWizardSlotDnD(row, slotIdx, false);
             return row;
         }
 
@@ -3289,6 +3345,7 @@
             : `<span class="wizard-slot-logo-fallback">${team.abbr}</span>`;
         const originTxt = team.league || 'Custom';
         row.innerHTML = `
+            <span class="wizard-slot-drag" title="Seret untuk tukar posisi / grup">⋮⋮</span>
             <span class="wizard-slot-num">${displayNum}</span>
             <span class="wizard-slot-color" style="background:${team.color || '#1e40af'};"></span>
             ${logoHtml}
@@ -3308,6 +3365,7 @@
             ui.draft.teams[slotIdx] = null;
             renderWizard();
         });
+        attachWizardSlotDnD(row, slotIdx, true);
         return row;
     }
 
@@ -3322,8 +3380,8 @@
 
         el.rosterStatusHint.classList.remove('hidden');
         el.rosterStatusHint.innerHTML = emptyCount > 0
-            ? `<span style="color:var(--l1-gold);">TERISI ${filledCount}/${d.size} — KLIK SLOT "+ PILIH TIM" ATAU AUTO-FILL SISA</span><span>${d.mode === 'group_knockout' ? `${d.groupCount} GRUP` : `${d.size} SLOT`}</span>`
-            : `<span>TERISI ${filledCount}/${d.size} — KLIK TIM MANA SAJA UNTUK GANTI DARI DATABASE 14 LIGA</span><span>${d.mode === 'group_knockout' ? `${d.groupCount} GRUP` : `${d.size} SLOT`}</span>`;
+            ? `<span style="color:var(--l1-gold);">TERISI ${filledCount}/${d.size} — KLIK "+ PILIH TIM" ATAU DRAG &amp; DROP UNTUK ATUR GRUP</span><span>${d.mode === 'group_knockout' ? `${d.groupCount} GRUP` : `${d.size} SLOT`}</span>`
+            : `<span>TERISI ${filledCount}/${d.size} — KLIK UNTUK GANTI • DRAG &amp; DROP UNTUK TUKAR GRUP / POSISI</span><span>${d.mode === 'group_knockout' ? `${d.groupCount} GRUP` : `${d.size} SLOT`}</span>`;
 
         el.btnAutoFillDraft.classList.toggle('hidden', emptyCount === 0);
         // League & Group need all slots filled before generating round-robin schedule

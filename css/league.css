@@ -1114,6 +1114,40 @@
     border-left-color: var(--l1-gold);
 }
 
+.wizard-slot-row[draggable="true"] {
+    cursor: grab;
+}
+
+.wizard-slot-row[draggable="true"]:active {
+    cursor: grabbing;
+}
+
+.wizard-slot-row.is-dragging {
+    opacity: 0.4;
+    background: rgba(56, 189, 248, 0.08);
+}
+
+.wizard-slot-row.is-drag-over {
+    background: rgba(56, 189, 248, 0.18) !important;
+    outline: 1.5px dashed #38bdf8;
+    outline-offset: -2px;
+}
+
+.wizard-slot-drag {
+    font-size: 12px;
+    line-height: 1;
+    color: var(--text-dim);
+    opacity: 0.55;
+    user-select: none;
+    letter-spacing: -1px;
+    flex-shrink: 0;
+}
+
+.wizard-slot-row:hover .wizard-slot-drag {
+    opacity: 1;
+    color: #38bdf8;
+}
+
 .wizard-slot-num {
     width: 18px;
     text-align: center;

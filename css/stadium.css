@@ -1359,6 +1359,141 @@
     border-top-color: rgba(245, 184, 0, 0.35);
 }
 
+/* SKIN: FIFA WORLD CUP 2026 (Jet Black Pill + Multi-Color Accent + Turquoise Score + White Clock) */
+.ucl-container[data-skin="wc26"] .ucl-match-bug,
+.ucl-container[data-skin="wc26"] .ucl-scorebug {
+    background: #08090c;
+    border-radius: 10px;
+    border: 2px solid transparent;
+    background-image: linear-gradient(#08090c, #08090c),
+        linear-gradient(90deg, #ff4d6d 0%, #ef4444 20%, #22f3d2 45%, #a3e635 72%, #a855f7 100%);
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.65), 0 0 18px rgba(34, 243, 210, 0.16);
+    overflow: hidden;
+}
+.ucl-container[data-skin="wc26"] .ucl-clock-cell,
+.ucl-container[data-skin="wc26"] .ucl-header {
+    background: #ffffff;
+    border-left: 2px solid #08090c;
+}
+.ucl-container[data-skin="wc26"] .ucl-clock-phase,
+.ucl-container[data-skin="wc26"] .ucl-clock-time,
+.ucl-container[data-skin="wc26"] .ucl-header-title {
+    color: #08090c !important;
+    font-weight: 800;
+}
+.ucl-container[data-skin="wc26"] .ucl-match-team,
+.ucl-container[data-skin="wc26"] .ucl-row {
+    background: #08090c !important;
+}
+.ucl-container[data-skin="wc26"] .ucl-abbr {
+    color: #ffffff !important;
+    font-weight: 800;
+}
+.ucl-container[data-skin="wc26"] .ucl-match-score-strip,
+.ucl-container[data-skin="wc26"] .ucl-score-box {
+    background: linear-gradient(180deg, #2ef7d8 0%, #14d8bc 100%);
+    color: #08090c !important;
+    border-radius: 5px;
+}
+.ucl-container[data-skin="wc26"] .ucl-match-score-strip span,
+.ucl-container[data-skin="wc26"] .ucl-match-score-strip span:nth-child(2) {
+    color: #08090c !important;
+    font-weight: 900;
+}
+.ucl-container[data-skin="wc26"] .ucl-match-subbar {
+    background: #0d1016;
+    border-top: 1px solid rgba(34, 243, 210, 0.35);
+    color: #cbd5e1;
+}
+
+/* SKIN: ASEAN CHAMPIONSHIP / PIALA AFF (Deep Royal Navy + Electric Cyan/Aqua Accent) */
+.ucl-container[data-skin="aff"] .ucl-match-bug,
+.ucl-container[data-skin="aff"] .ucl-scorebug {
+    background: linear-gradient(180deg, #0b265c 0%, #071940 100%);
+    border: 1px solid rgba(34, 211, 238, 0.55);
+    border-bottom: 3px solid #00d4ff;
+    border-radius: 4px;
+    box-shadow: 0 8px 24px rgba(0, 20, 60, 0.65);
+    overflow: hidden;
+}
+.ucl-container[data-skin="aff"] .ucl-clock-cell,
+.ucl-container[data-skin="aff"] .ucl-header {
+    background: linear-gradient(180deg, #00c4f0 0%, #0284c7 100%);
+}
+.ucl-container[data-skin="aff"] .ucl-clock-phase,
+.ucl-container[data-skin="aff"] .ucl-clock-time,
+.ucl-container[data-skin="aff"] .ucl-header-title {
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(4, 20, 50, 0.5);
+}
+.ucl-container[data-skin="aff"] .ucl-match-team,
+.ucl-container[data-skin="aff"] .ucl-row {
+    background: linear-gradient(180deg, #0d2c6b 0%, #091f4d 100%) !important;
+}
+.ucl-container[data-skin="aff"] .ucl-abbr {
+    color: #ffffff !important;
+}
+.ucl-container[data-skin="aff"] .ucl-match-score-strip,
+.ucl-container[data-skin="aff"] .ucl-score-box {
+    background: linear-gradient(180deg, #00d4ff 0%, #0284c7 100%);
+    color: #ffffff !important;
+    text-shadow: 0 1px 3px rgba(0, 20, 50, 0.6);
+}
+.ucl-container[data-skin="aff"] .ucl-match-score-strip span:nth-child(2) {
+    color: #e0f2fe !important;
+}
+.ucl-container[data-skin="aff"] .ucl-match-subbar {
+    background: #061433;
+    border-top: 1px solid rgba(0, 212, 255, 0.4);
+    color: #bae6fd;
+}
+
+/* SKIN: AFC ASIAN CUP (Deep Royal Purple + Crisp White Team Bars + Vibrant Lime Score) */
+.ucl-container[data-skin="asian_cup"] .ucl-match-bug,
+.ucl-container[data-skin="asian_cup"] .ucl-scorebug {
+    background: #3b0764;
+    border: 1px solid rgba(163, 230, 53, 0.65);
+    border-top: 3px solid #a3e635;
+    border-radius: 3px;
+    box-shadow: 0 8px 24px rgba(30, 4, 56, 0.65);
+    overflow: hidden;
+}
+.ucl-container[data-skin="asian_cup"] .ucl-clock-cell,
+.ucl-container[data-skin="asian_cup"] .ucl-header {
+    background: linear-gradient(180deg, #bef264 0%, #84cc16 100%);
+}
+.ucl-container[data-skin="asian_cup"] .ucl-clock-phase,
+.ucl-container[data-skin="asian_cup"] .ucl-clock-time,
+.ucl-container[data-skin="asian_cup"] .ucl-header-title {
+    color: #2e0854 !important;
+    font-weight: 800;
+}
+.ucl-container[data-skin="asian_cup"] .ucl-match-team,
+.ucl-container[data-skin="asian_cup"] .ucl-row {
+    background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%) !important;
+}
+.ucl-container[data-skin="asian_cup"] .ucl-abbr {
+    color: #2e0854 !important;
+    font-weight: 800;
+}
+.ucl-container[data-skin="asian_cup"] .ucl-match-score-strip,
+.ucl-container[data-skin="asian_cup"] .ucl-score-box {
+    background: linear-gradient(180deg, #4c1d95 0%, #2e0854 100%);
+    color: #bef264 !important;
+}
+.ucl-container[data-skin="asian_cup"] .ucl-match-score-strip span,
+.ucl-container[data-skin="asian_cup"] .ucl-match-score-strip span:nth-child(2) {
+    color: #bef264 !important;
+    font-weight: 900;
+}
+.ucl-container[data-skin="asian_cup"] .ucl-match-subbar {
+    background: #2e0854;
+    border-top: 1px solid rgba(163, 230, 53, 0.45);
+    color: #e9d5ff;
+}
+
 /* ==========================================================================
    LOWER-THIRD FULL-WIDTH BROADCAST BAR SKINS (DEFAULT FOR ALL COMPETITIONS)
    Supports both Live Match & Penalty Shootout across all 7 skins!
@@ -1548,6 +1683,202 @@
     background: rgba(0, 255, 133, 0.2);
     color: #00ff85;
     box-shadow: 0 0 12px rgba(0, 255, 133, 0.4);
+}
+
+/* LOWER-THIRD SKIN: FIFA WORLD CUP 2026 (Jet Black + Multi-Color Accent + Turquoise Score + White Clock) */
+.liga1-container[data-skin="wc26"] .l1-brand-tag {
+    background: #08090c;
+    border-left: 3px solid #22f3d2;
+    border-radius: 6px;
+}
+.liga1-container[data-skin="wc26"] .l1-brand-tag span { color: #22f3d2; }
+.liga1-container[data-skin="wc26"] .l1-round-tag:not(.is-sd):not(.is-ft) {
+    background: #ffffff;
+    color: #08090c;
+    font-weight: 800;
+    border-radius: 6px;
+}
+.liga1-container[data-skin="wc26"] .l1-turn-tag {
+    background: rgba(8, 9, 12, 0.94);
+    border-color: rgba(34, 243, 210, 0.5);
+    border-radius: 6px;
+}
+.liga1-container[data-skin="wc26"] .l1-turn-tag strong,
+.liga1-container[data-skin="wc26"] .l1-kicking-flag { color: #22f3d2; }
+.liga1-container[data-skin="wc26"] .l1-board {
+    background: #08090c;
+    border-radius: 10px;
+    border: 2px solid transparent;
+    background-image: linear-gradient(#08090c, #08090c),
+        linear-gradient(90deg, #ff4d6d 0%, #ef4444 20%, #22f3d2 45%, #a3e635 72%, #a855f7 100%);
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7), 0 0 20px rgba(34, 243, 210, 0.16);
+    overflow: hidden;
+}
+.liga1-container[data-skin="wc26"] .l1-abbr-box {
+    background: #14171f;
+    border-color: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+}
+.liga1-container[data-skin="wc26"] .l1-center-score {
+    background: linear-gradient(180deg, #2ef7d8 0%, #14d8bc 100%);
+    border-left: 2px solid #08090c;
+    border-right: 2px solid #08090c;
+}
+.liga1-container[data-skin="wc26"] .l1-center-label,
+.liga1-container[data-skin="wc26"] .l1-score-num,
+.liga1-container[data-skin="wc26"] .l1-score-sep {
+    color: #08090c !important;
+}
+.liga1-container[data-skin="wc26"] .l1-pip.active {
+    border-color: #22f3d2;
+    background: rgba(34, 243, 210, 0.22);
+    color: #22f3d2;
+    box-shadow: 0 0 12px rgba(34, 243, 210, 0.45);
+}
+
+/* LOWER-THIRD SKIN: PIALA AFF / ASEAN CHAMPIONSHIP (Deep Royal Navy + Electric Cyan) */
+.liga1-container[data-skin="aff"] .l1-brand-tag {
+    background: linear-gradient(135deg, #0d2f6e 0%, #06183d 100%);
+    border-left-color: #00d4ff;
+}
+.liga1-container[data-skin="aff"] .l1-brand-tag span { color: #00d4ff; }
+.liga1-container[data-skin="aff"] .l1-round-tag:not(.is-sd):not(.is-ft) {
+    background: linear-gradient(135deg, #00d4ff 0%, #0284c7 100%);
+    color: #ffffff;
+}
+.liga1-container[data-skin="aff"] .l1-turn-tag {
+    background: rgba(7, 25, 64, 0.94);
+    border-color: rgba(0, 212, 255, 0.5);
+}
+.liga1-container[data-skin="aff"] .l1-turn-tag strong,
+.liga1-container[data-skin="aff"] .l1-kicking-flag { color: #22d3ee; }
+.liga1-container[data-skin="aff"] .l1-board {
+    background: linear-gradient(180deg, #0d2c6b 0%, #071940 100%);
+    border-top: 2px solid #00d4ff;
+    border-bottom: 3px solid #00d4ff;
+    box-shadow: 0 10px 28px rgba(0, 20, 64, 0.72);
+}
+.liga1-container[data-skin="aff"] .l1-abbr-box {
+    background: #103780;
+    border-color: rgba(0, 212, 255, 0.35);
+    color: #ffffff;
+}
+.liga1-container[data-skin="aff"] .l1-center-score {
+    background: linear-gradient(180deg, #00c4f0 0%, #0284c7 100%);
+    border-left-color: rgba(255, 255, 255, 0.25);
+    border-right-color: rgba(255, 255, 255, 0.25);
+}
+.liga1-container[data-skin="aff"] .l1-center-label,
+.liga1-container[data-skin="aff"] .l1-score-num,
+.liga1-container[data-skin="aff"] .l1-score-sep {
+    color: #ffffff !important;
+    text-shadow: 0 1px 3px rgba(0, 20, 56, 0.55);
+}
+.liga1-container[data-skin="aff"] .l1-pip.active {
+    border-color: #00d4ff;
+    background: rgba(0, 212, 255, 0.22);
+    color: #00d4ff;
+    box-shadow: 0 0 12px rgba(0, 212, 255, 0.45);
+}
+
+/* LOWER-THIRD SKIN: AFC ASIAN CUP (Crisp White Team Bars + Deep Royal Purple Score + Lime Green) */
+.liga1-container[data-skin="asian_cup"] .l1-brand-tag {
+    background: linear-gradient(135deg, #4c1d95 0%, #2e0854 100%);
+    border-left: 3px solid #a3e635;
+}
+.liga1-container[data-skin="asian_cup"] .l1-brand-tag span { color: #bef264; }
+.liga1-container[data-skin="asian_cup"] .l1-round-tag:not(.is-sd):not(.is-ft) {
+    background: linear-gradient(180deg, #bef264 0%, #84cc16 100%);
+    color: #2e0854;
+    font-weight: 800;
+}
+.liga1-container[data-skin="asian_cup"] .l1-turn-tag {
+    background: rgba(46, 8, 84, 0.94);
+    border-color: rgba(163, 230, 53, 0.55);
+}
+.liga1-container[data-skin="asian_cup"] .l1-turn-tag strong,
+.liga1-container[data-skin="asian_cup"] .l1-kicking-flag { color: #bef264; }
+.liga1-container[data-skin="asian_cup"] .l1-board {
+    background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+    border-top: 3px solid #a3e635;
+    border-bottom: 2px solid #3b0764;
+    box-shadow: 0 10px 26px rgba(30, 4, 56, 0.65);
+}
+.liga1-container[data-skin="asian_cup"] .l1-team-name {
+    color: #2e0854 !important;
+    text-shadow: none !important;
+}
+.liga1-container[data-skin="asian_cup"] .l1-abbr-box {
+    background: #2e0854;
+    border-color: #a3e635;
+    color: #ffffff;
+}
+.liga1-container[data-skin="asian_cup"] .l1-center-score {
+    background: linear-gradient(180deg, #4c1d95 0%, #2e0854 100%);
+    border-left-color: rgba(163, 230, 53, 0.55);
+    border-right-color: rgba(163, 230, 53, 0.55);
+}
+.liga1-container[data-skin="asian_cup"] .l1-center-label,
+.liga1-container[data-skin="asian_cup"] .l1-score-num,
+.liga1-container[data-skin="asian_cup"] .l1-score-sep {
+    color: #bef264 !important;
+}
+.liga1-container[data-skin="asian_cup"] .l1-pip {
+    border-color: rgba(46, 8, 84, 0.28);
+    background: rgba(46, 8, 84, 0.08);
+    color: #2e0854;
+}
+.liga1-container[data-skin="asian_cup"] .l1-pip.active {
+    border-color: #65a30d;
+    background: rgba(163, 230, 53, 0.35);
+    color: #2e0854;
+    box-shadow: 0 0 12px rgba(163, 230, 53, 0.5);
+}
+
+/* LOWER-THIRD SKIN: BRI SUPER LEAGUE TV (Vidio / Indosiar Blue & Gold) */
+.liga1-container[data-skin="bri"] .l1-brand-tag {
+    background: linear-gradient(135deg, #005eb8 0%, #003570 100%);
+    border-left: 3px solid #f5b800;
+}
+.liga1-container[data-skin="bri"] .l1-brand-tag span { color: #f5b800; }
+.liga1-container[data-skin="bri"] .l1-round-tag:not(.is-sd):not(.is-ft) {
+    background: linear-gradient(180deg, #f5b800 0%, #d99b00 100%);
+    color: #06142b;
+    font-weight: 800;
+}
+.liga1-container[data-skin="bri"] .l1-turn-tag {
+    background: rgba(0, 42, 92, 0.94);
+    border-color: rgba(245, 184, 0, 0.55);
+}
+.liga1-container[data-skin="bri"] .l1-turn-tag strong,
+.liga1-container[data-skin="bri"] .l1-kicking-flag { color: #f5b800; }
+.liga1-container[data-skin="bri"] .l1-board {
+    background: linear-gradient(180deg, #004691 0%, #002654 100%);
+    border-top: 3px solid #f5b800;
+    box-shadow: 0 10px 28px rgba(0, 20, 56, 0.72);
+}
+.liga1-container[data-skin="bri"] .l1-abbr-box {
+    background: #003370;
+    border-color: rgba(245, 184, 0, 0.45);
+    color: #ffffff;
+}
+.liga1-container[data-skin="bri"] .l1-center-score {
+    background: linear-gradient(180deg, #f5b800 0%, #d49600 100%);
+    border-left-color: rgba(255, 255, 255, 0.25);
+    border-right-color: rgba(255, 255, 255, 0.25);
+}
+.liga1-container[data-skin="bri"] .l1-center-label,
+.liga1-container[data-skin="bri"] .l1-score-num,
+.liga1-container[data-skin="bri"] .l1-score-sep {
+    color: #06142b !important;
+}
+.liga1-container[data-skin="bri"] .l1-pip.active {
+    border-color: #f5b800;
+    background: rgba(245, 184, 0, 0.22);
+    color: #f5b800;
+    box-shadow: 0 0 12px rgba(245, 184, 0, 0.45);
 }
 
 .ucl-clock-cell {
