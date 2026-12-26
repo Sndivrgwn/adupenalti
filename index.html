@@ -1004,7 +1004,8 @@
                         <div class="template-browser-head">
                             <span class="field-label">PILIH KOMPETISI TEMPLATE ATAU BUAT KUSTOM</span>
                             <div class="segmented-switch" id="templateBrowserTabs">
-                                <button type="button" class="seg-btn active-ucl" data-tpl-tab="tournaments">TURNAMEN (7)</button>
+                                <button type="button" class="seg-btn active-ucl" data-tpl-tab="tournaments">KLUB (7)</button>
+                                <button type="button" class="seg-btn" data-tpl-tab="national">TIMNAS (16)</button>
                                 <button type="button" class="seg-btn" data-tpl-tab="leagues">LIGA (14)</button>
                                 <button type="button" class="seg-btn" data-tpl-tab="custom">+ BUAT KUSTOM</button>
                             </div>
@@ -1018,11 +1019,11 @@
                             <div class="mode-cards-grid" id="modeCardsGrid">
                                 <button type="button" class="mode-card selected" data-mode="knockout">
                                     <span class="mode-card-title">KNOCKOUT</span>
-                                    <span class="mode-card-desc">Bagan fase gugur modular 1–36 tim, 1 Leg atau 2 Leg Home/Away, otomatis BYE.</span>
+                                    <span class="mode-card-desc">Bagan fase gugur modular 1–48 tim, 1 Leg atau 2 Leg Home/Away, otomatis BYE.</span>
                                 </button>
                                 <button type="button" class="mode-card" data-mode="group_knockout">
                                     <span class="mode-card-title">FASE GRUP + GUGUR</span>
-                                    <span class="mode-card-desc">Ala UCL / ACL2 / Piala Dunia: 2–8 grup, juara &amp; runner-up lolos ke Bracket.</span>
+                                    <span class="mode-card-desc">Ala UCL / ACL2 / Piala Dunia: 2–12 grup, juara &amp; runner-up lolos ke Bracket.</span>
                                 </button>
                                 <button type="button" class="mode-card" data-mode="league">
                                     <span class="mode-card-title">LIGA PENUH</span>
@@ -1081,10 +1082,10 @@
                         </div>
 
                         <div class="rule-box">
-                            <label class="field-label" for="inputSizeNumber">Jumlah Tim (Maks 36)</label>
+                            <label class="field-label" for="inputSizeNumber">Jumlah Tim (Maks 48)</label>
                             <div class="team-count-stepper" style="height:36px;">
                                 <button id="btnDraftSizeMinus" type="button" class="stepper-btn" aria-label="Kurangi jumlah tim">-</button>
-                                <input id="inputSizeNumber" type="number" min="1" max="36" value="8" class="size-stepper-input">
+                                <input id="inputSizeNumber" type="number" min="1" max="48" value="8" class="size-stepper-input">
                                 <button id="btnDraftSizePlus" type="button" class="stepper-btn" aria-label="Tambah jumlah tim">+</button>
                             </div>
                             <div class="size-quick-chips" id="sizeQuickChips">
@@ -1539,6 +1540,7 @@
     </div>
 
     <!-- Modular Scripts (classic order so index.html works both via HTTP & file://) -->
+    <script src="js/chants-manifest.js"></script>
     <script src="js/audio.js"></script>
     <script src="js/match.js"></script>
     <script src="js/shootout.js"></script>

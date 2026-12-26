@@ -12,7 +12,7 @@
 
     const STORAGE_KEY = 'stadium_penalty_tournament_v4';
     const LIBRARY_KEY = 'stadium_penalty_library_v1';
-    const MAX_TEAMS = 36;
+    const MAX_TEAMS = 48;
     let saveTimer = null;
 
     function generateId() {
@@ -231,7 +231,7 @@
         }
         const validMatchesPerTeam = Math.max(0, Math.min(20, Math.round(Number(matchesPerTeam) || 0)));
         const minGroups = validMatchesPerTeam > 0 ? 1 : 2;
-        const maxGroups = Math.min(8, Math.max(minGroups, Math.floor(teamCount / 2)));
+        const maxGroups = Math.min(12, Math.max(minGroups, Math.floor(teamCount / 2)));
         const validGroupCount = Math.max(minGroups, Math.min(maxGroups, Math.round(Number(groupCount) || 2)));
         const minGroupSize = Math.floor(teamCount / validGroupCount);
         const maxQPer = validMatchesPerTeam > 0 ? Math.min(16, minGroupSize) : (minGroupSize >= 2 ? 2 : 1);
@@ -931,8 +931,10 @@
         if (tournament.groups) {
             tournament.groups.forEach((g) => (g.teams || []).forEach(scanTeam));
         }
-        if (tournament.rounds) {
-            tournament.rounds.forEach((r) => r.matches.forEach((m) => { scanTeam(m.teamA); scanTeam(m.teamB); }));
+        if (tournament.matches) {
+            Object.values(tournament.matches).forEach((m) => {
+                if (m) { scanTeam(m.teamA); scanTeam(m.teamB); }
+            });
         }
         if (!team) {
             team = { name: clubName, abbr: clubName.slice(0, 3).toUpperCase(), color: '#1e40af', badge: '' };
@@ -1024,10 +1026,16 @@
                 (grp.fixtures || []).forEach((fx) => processFixture(fx, `GRP ${grp.id} • MD ${fx.matchday || 1}`));
             });
         }
-        if (Array.isArray(tournament.rounds)) {
+        if (Array.isArray(tournament.rounds) && tournament.matches) {
             tournament.rounds.forEach((rd) => {
-                (rd.matches || []).forEach((m) => processFixture(m, rd.name || 'KNOCKOUT'));
+                (rd.matchIds || []).forEach((id) => {
+                    const m = tournament.matches[id];
+                    if (m && !m.isByeMatch) processFixture(m, rd.name || 'KNOCKOUT');
+                });
             });
+            if (tournament.matches['THIRD']) {
+                processFixture(tournament.matches['THIRD'], '3RD PLACE');
+            }
         }
 
         record.gd = record.gf - record.ga;

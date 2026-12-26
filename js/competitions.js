@@ -10,6 +10,10 @@
         return { name, abbr, color, league, badge };
     }
 
+    function flagBadge(iso2) {
+        return `https://flagcdn.com/w80/${iso2}.png`;
+    }
+
     // Reuse Liga 1 badges from TeamDatabase if already loaded
     const existingLiga1 = (global.TeamDatabase && global.TeamDatabase.LOCAL_DB && global.TeamDatabase.LOCAL_DB.liga1) || [];
     const liga1BadgeMap = new Map(existingLiga1.map((t) => [t.name.toLowerCase(), t.badge || '']));
@@ -727,6 +731,300 @@
                 makeTeam('Ferencvaros', 'FER', '#16a34a', 'NB I Hungary', 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Ferencvarosi_TC.svg/330px-Ferencvarosi_TC.svg.png'),
             ],
         },
+
+        // =====================================================================
+        // NATIONAL TEAM POOLS (FIFA / AFC SUB-FEDERATIONS / UEFA / CONMEBOL / CONCACAF / CAF / OFC)
+        // =====================================================================
+        {
+            id: 'nt_afc_elite',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/0/07/AFC_Asian_Cup_logo.svg/330px-AFC_Asian_Cup_logo.svg.png',
+            name: 'Timnas AFC Elite (24 Negara)',
+            short: 'AFC Elite',
+            country: 'AFC',
+            region: 'ASIA',
+            isContinentalPool: true,
+            teams: [
+                makeTeam('Japan', 'JPN', '#1e3a8a', 'AFC', flagBadge('jp')),
+                makeTeam('Iran', 'IRN', '#dc2626', 'AFC', flagBadge('ir')),
+                makeTeam('South Korea', 'KOR', '#e11d48', 'AFC', flagBadge('kr')),
+                makeTeam('Australia', 'AUS', '#eab308', 'AFC', flagBadge('au')),
+                makeTeam('Qatar', 'QAT', '#7f1d1d', 'AFC', flagBadge('qa')),
+                makeTeam('Iraq', 'IRQ', '#15803d', 'AFC', flagBadge('iq')),
+                makeTeam('Saudi Arabia', 'KSA', '#16a34a', 'AFC', flagBadge('sa')),
+                makeTeam('Uzbekistan', 'UZB', '#0284c7', 'AFC', flagBadge('uz')),
+                makeTeam('Jordan', 'JOR', '#dc2626', 'AFC', flagBadge('jo')),
+                makeTeam('UAE', 'UAE', '#e2e8f0', 'AFC', flagBadge('ae')),
+                makeTeam('Bahrain', 'BHR', '#ef4444', 'AFC', flagBadge('bh')),
+                makeTeam('Oman', 'OMA', '#dc2626', 'AFC', flagBadge('om')),
+                makeTeam('China PR', 'CHN', '#b91c1c', 'AFC', flagBadge('cn')),
+                makeTeam('Syria', 'SYR', '#dc2626', 'AFC', flagBadge('sy')),
+                makeTeam('Palestine', 'PLE', '#15803d', 'AFC', flagBadge('ps')),
+                makeTeam('Thailand', 'THA', '#1d4ed8', 'AFC', flagBadge('th')),
+                makeTeam('Indonesia', 'IDN', '#dc2626', 'AFC', flagBadge('id')),
+                makeTeam('Vietnam', 'VIE', '#b91c1c', 'AFC', flagBadge('vn')),
+                makeTeam('Tajikistan', 'TJK', '#15803d', 'AFC', flagBadge('tj')),
+                makeTeam('Kyrgyzstan', 'KGZ', '#dc2626', 'AFC', flagBadge('kg')),
+                makeTeam('Lebanon', 'LBN', '#ef4444', 'AFC', flagBadge('lb')),
+                makeTeam('India', 'IND', '#2563eb', 'AFC', flagBadge('in')),
+                makeTeam('Malaysia', 'MAS', '#eab308', 'AFC', flagBadge('my')),
+                makeTeam('North Korea', 'PRK', '#b91c1c', 'AFC', flagBadge('kp')),
+            ],
+        },
+        {
+            id: 'nt_asean',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/5/59/ASEAN_Championship_logo.svg/330px-ASEAN_Championship_logo.svg.png',
+            name: 'Timnas ASEAN (AFF)',
+            short: 'AFF / ASEAN',
+            country: 'ASEAN',
+            region: 'ASEAN',
+            isContinentalPool: true,
+            teams: [
+                makeTeam('Indonesia', 'IDN', '#dc2626', 'AFF', flagBadge('id')),
+                makeTeam('Thailand', 'THA', '#1d4ed8', 'AFF', flagBadge('th')),
+                makeTeam('Vietnam', 'VIE', '#b91c1c', 'AFF', flagBadge('vn')),
+                makeTeam('Malaysia', 'MAS', '#eab308', 'AFF', flagBadge('my')),
+                makeTeam('Singapore', 'SGP', '#ef4444', 'AFF', flagBadge('sg')),
+                makeTeam('Philippines', 'PHI', '#2563eb', 'AFF', flagBadge('ph')),
+                makeTeam('Myanmar', 'MYA', '#dc2626', 'AFF', flagBadge('mm')),
+                makeTeam('Cambodia', 'CAM', '#1e40af', 'AFF', flagBadge('kh')),
+                makeTeam('Laos', 'LAO', '#b91c1c', 'AFF', flagBadge('la')),
+                makeTeam('Timor-Leste', 'TLS', '#dc2626', 'AFF', flagBadge('tl')),
+                makeTeam('Brunei', 'BRU', '#facc15', 'AFF', flagBadge('bn')),
+            ],
+        },
+        {
+            id: 'nt_gulf',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/8/87/Arab_Gulf_Cup_Football_Federation_logo.svg/330px-Arab_Gulf_Cup_Football_Federation_logo.svg.png',
+            name: 'Timnas Teluk Arab (AGCFF)',
+            short: 'Piala Teluk',
+            country: 'AGCFF',
+            region: 'AFC_WEST',
+            isContinentalPool: true,
+            teams: [
+                makeTeam('Saudi Arabia', 'KSA', '#16a34a', 'AGCFF', flagBadge('sa')),
+                makeTeam('Qatar', 'QAT', '#7f1d1d', 'AGCFF', flagBadge('qa')),
+                makeTeam('Iraq', 'IRQ', '#15803d', 'AGCFF', flagBadge('iq')),
+                makeTeam('UAE', 'UAE', '#e2e8f0', 'AGCFF', flagBadge('ae')),
+                makeTeam('Oman', 'OMA', '#dc2626', 'AGCFF', flagBadge('om')),
+                makeTeam('Bahrain', 'BHR', '#ef4444', 'AGCFF', flagBadge('bh')),
+                makeTeam('Kuwait', 'KUW', '#2563eb', 'AGCFF', flagBadge('kw')),
+                makeTeam('Yemen', 'YEM', '#b91c1c', 'AGCFF', flagBadge('ye')),
+            ],
+        },
+        {
+            id: 'nt_waff',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/4/45/West_Asian_Football_Federation_logo.svg/330px-West_Asian_Football_Federation_logo.svg.png',
+            name: 'Timnas Asia Barat (WAFF)',
+            short: 'WAFF',
+            country: 'WAFF',
+            region: 'AFC_WEST',
+            isContinentalPool: true,
+            teams: [
+                makeTeam('Jordan', 'JOR', '#dc2626', 'WAFF', flagBadge('jo')),
+                makeTeam('Syria', 'SYR', '#b91c1c', 'WAFF', flagBadge('sy')),
+                makeTeam('Palestine', 'PLE', '#15803d', 'WAFF', flagBadge('ps')),
+                makeTeam('Lebanon', 'LBN', '#ef4444', 'WAFF', flagBadge('lb')),
+                makeTeam('Iraq', 'IRQ', '#15803d', 'WAFF', flagBadge('iq')),
+                makeTeam('Saudi Arabia', 'KSA', '#16a34a', 'WAFF', flagBadge('sa')),
+                makeTeam('Qatar', 'QAT', '#7f1d1d', 'WAFF', flagBadge('qa')),
+                makeTeam('UAE', 'UAE', '#e2e8f0', 'WAFF', flagBadge('ae')),
+                makeTeam('Oman', 'OMA', '#dc2626', 'WAFF', flagBadge('om')),
+                makeTeam('Bahrain', 'BHR', '#ef4444', 'WAFF', flagBadge('bh')),
+                makeTeam('Kuwait', 'KUW', '#2563eb', 'WAFF', flagBadge('kw')),
+                makeTeam('Yemen', 'YEM', '#b91c1c', 'WAFF', flagBadge('ye')),
+            ],
+        },
+        {
+            id: 'nt_eaff',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/2/26/East_Asian_Football_Federation_logo.svg/330px-East_Asian_Football_Federation_logo.svg.png',
+            name: 'Timnas Asia Timur (EAFF)',
+            short: 'EAFF',
+            country: 'EAFF',
+            region: 'AFC_EAST',
+            isContinentalPool: true,
+            teams: [
+                makeTeam('Japan', 'JPN', '#1e3a8a', 'EAFF', flagBadge('jp')),
+                makeTeam('South Korea', 'KOR', '#e11d48', 'EAFF', flagBadge('kr')),
+                makeTeam('China PR', 'CHN', '#b91c1c', 'EAFF', flagBadge('cn')),
+                makeTeam('Hong Kong', 'HKG', '#dc2626', 'EAFF', flagBadge('hk')),
+                makeTeam('North Korea', 'PRK', '#b91c1c', 'EAFF', flagBadge('kp')),
+                makeTeam('Chinese Taipei', 'TPE', '#1d4ed8', 'EAFF', flagBadge('tw')),
+                makeTeam('Mongolia', 'MNG', '#0284c7', 'EAFF', flagBadge('mn')),
+                makeTeam('Guam', 'GUM', '#1e40af', 'EAFF', flagBadge('gu')),
+            ],
+        },
+        {
+            id: 'nt_cafa',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/e/ea/Central_Asian_Football_Association_logo.svg/330px-Central_Asian_Football_Association_logo.svg.png',
+            name: 'Timnas Asia Tengah (CAFA)',
+            short: 'CAFA',
+            country: 'CAFA',
+            region: 'AFC_WEST',
+            isContinentalPool: true,
+            teams: [
+                makeTeam('Iran', 'IRN', '#dc2626', 'CAFA', flagBadge('ir')),
+                makeTeam('Uzbekistan', 'UZB', '#0284c7', 'CAFA', flagBadge('uz')),
+                makeTeam('Tajikistan', 'TJK', '#15803d', 'CAFA', flagBadge('tj')),
+                makeTeam('Kyrgyzstan', 'KGZ', '#dc2626', 'CAFA', flagBadge('kg')),
+                makeTeam('Turkmenistan', 'TKM', '#16a34a', 'CAFA', flagBadge('tm')),
+                makeTeam('Afghanistan', 'AFG', '#b91c1c', 'CAFA', flagBadge('af')),
+            ],
+        },
+        {
+            id: 'nt_saff',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/f/f8/South_Asian_Football_Federation_logo.svg/330px-South_Asian_Football_Federation_logo.svg.png',
+            name: 'Timnas Asia Selatan (SAFF)',
+            short: 'SAFF',
+            country: 'SAFF',
+            region: 'ASIA',
+            isContinentalPool: true,
+            teams: [
+                makeTeam('India', 'IND', '#2563eb', 'SAFF', flagBadge('in')),
+                makeTeam('Maldives', 'MDV', '#dc2626', 'SAFF', flagBadge('mv')),
+                makeTeam('Nepal', 'NEP', '#b91c1c', 'SAFF', flagBadge('np')),
+                makeTeam('Bangladesh', 'BAN', '#15803d', 'SAFF', flagBadge('bd')),
+                makeTeam('Pakistan', 'PAK', '#16a34a', 'SAFF', flagBadge('pk')),
+                makeTeam('Bhutan', 'BHU', '#ea580c', 'SAFF', flagBadge('bt')),
+                makeTeam('Sri Lanka', 'SRI', '#eab308', 'SAFF', flagBadge('lk')),
+            ],
+        },
+        {
+            id: 'nt_uefa',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/9/9d/UEFA_full_logo.svg/330px-UEFA_full_logo.svg.png',
+            name: 'Timnas Eropa (UEFA)',
+            short: 'UEFA Timnas',
+            country: 'UEFA',
+            region: 'EUROPE',
+            isContinentalPool: true,
+            teams: [
+                makeTeam('Spain', 'ESP', '#dc2626', 'UEFA', flagBadge('es')),
+                makeTeam('France', 'FRA', '#1d4ed8', 'UEFA', flagBadge('fr')),
+                makeTeam('England', 'ENG', '#e2e8f0', 'UEFA', flagBadge('gb-eng')),
+                makeTeam('Germany', 'GER', '#94a3b8', 'UEFA', flagBadge('de')),
+                makeTeam('Portugal', 'POR', '#b91c1c', 'UEFA', flagBadge('pt')),
+                makeTeam('Netherlands', 'NED', '#f97316', 'UEFA', flagBadge('nl')),
+                makeTeam('Italy', 'ITA', '#2563eb', 'UEFA', flagBadge('it')),
+                makeTeam('Belgium', 'BEL', '#dc2626', 'UEFA', flagBadge('be')),
+                makeTeam('Croatia', 'CRO', '#ef4444', 'UEFA', flagBadge('hr')),
+                makeTeam('Switzerland', 'SUI', '#dc2626', 'UEFA', flagBadge('ch')),
+                makeTeam('Denmark', 'DEN', '#e11d48', 'UEFA', flagBadge('dk')),
+                makeTeam('Austria', 'AUT', '#dc2626', 'UEFA', flagBadge('at')),
+                makeTeam('Turkey', 'TUR', '#b91c1c', 'UEFA', flagBadge('tr')),
+                makeTeam('Ukraine', 'UKR', '#eab308', 'UEFA', flagBadge('ua')),
+                makeTeam('Poland', 'POL', '#ef4444', 'UEFA', flagBadge('pl')),
+                makeTeam('Serbia', 'SRB', '#b91c1c', 'UEFA', flagBadge('rs')),
+                makeTeam('Czechia', 'CZE', '#dc2626', 'UEFA', flagBadge('cz')),
+                makeTeam('Hungary', 'HUN', '#15803d', 'UEFA', flagBadge('hu')),
+                makeTeam('Scotland', 'SCO', '#1e3a8a', 'UEFA', flagBadge('gb-sct')),
+                makeTeam('Sweden', 'SWE', '#facc15', 'UEFA', flagBadge('se')),
+                makeTeam('Norway', 'NOR', '#dc2626', 'UEFA', flagBadge('no')),
+                makeTeam('Greece', 'GRE', '#0284c7', 'UEFA', flagBadge('gr')),
+                makeTeam('Romania', 'ROU', '#eab308', 'UEFA', flagBadge('ro')),
+                makeTeam('Slovakia', 'SVK', '#1d4ed8', 'UEFA', flagBadge('sk')),
+            ],
+        },
+        {
+            id: 'nt_conmebol',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/5/5d/CONMEBOL_logo.svg/330px-CONMEBOL_logo.svg.png',
+            name: 'Timnas Amerika Selatan (CONMEBOL)',
+            short: 'CONMEBOL',
+            country: 'CONMEBOL',
+            region: 'SOUTH_AMERICA',
+            isContinentalPool: true,
+            teams: [
+                makeTeam('Argentina', 'ARG', '#38bdf8', 'CONMEBOL', flagBadge('ar')),
+                makeTeam('Brazil', 'BRA', '#eab308', 'CONMEBOL', flagBadge('br')),
+                makeTeam('Uruguay', 'URU', '#60a5fa', 'CONMEBOL', flagBadge('uy')),
+                makeTeam('Colombia', 'COL', '#facc15', 'CONMEBOL', flagBadge('co')),
+                makeTeam('Ecuador', 'ECU', '#eab308', 'CONMEBOL', flagBadge('ec')),
+                makeTeam('Chile', 'CHI', '#dc2626', 'CONMEBOL', flagBadge('cl')),
+                makeTeam('Paraguay', 'PAR', '#ef4444', 'CONMEBOL', flagBadge('py')),
+                makeTeam('Peru', 'PER', '#dc2626', 'CONMEBOL', flagBadge('pe')),
+                makeTeam('Venezuela', 'VEN', '#7f1d1d', 'CONMEBOL', flagBadge('ve')),
+                makeTeam('Bolivia', 'BOL', '#15803d', 'CONMEBOL', flagBadge('bo')),
+            ],
+        },
+        {
+            id: 'nt_concacaf',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/e/e5/Concacaf_logo.svg/330px-Concacaf_logo.svg.png',
+            name: 'Timnas Amerika Utara & Karibia (CONCACAF)',
+            short: 'CONCACAF',
+            country: 'CONCACAF',
+            region: 'NORTH_AMERICA',
+            isContinentalPool: true,
+            teams: [
+                makeTeam('USA', 'USA', '#1d4ed8', 'CONCACAF', flagBadge('us')),
+                makeTeam('Mexico', 'MEX', '#15803d', 'CONCACAF', flagBadge('mx')),
+                makeTeam('Canada', 'CAN', '#dc2626', 'CONCACAF', flagBadge('ca')),
+                makeTeam('Panama', 'PAN', '#ef4444', 'CONCACAF', flagBadge('pa')),
+                makeTeam('Costa Rica', 'CRC', '#dc2626', 'CONCACAF', flagBadge('cr')),
+                makeTeam('Jamaica', 'JAM', '#eab308', 'CONCACAF', flagBadge('jm')),
+                makeTeam('Honduras', 'HON', '#0284c7', 'CONCACAF', flagBadge('hn')),
+                makeTeam('El Salvador', 'SLV', '#1d4ed8', 'CONCACAF', flagBadge('sv')),
+                makeTeam('Guatemala', 'GUA', '#38bdf8', 'CONCACAF', flagBadge('gt')),
+                makeTeam('Trinidad & Tobago', 'TRI', '#dc2626', 'CONCACAF', flagBadge('tt')),
+                makeTeam('Haiti', 'HAI', '#1e40af', 'CONCACAF', flagBadge('ht')),
+                makeTeam('Curacao', 'CUW', '#2563eb', 'CONCACAF', flagBadge('cw')),
+                makeTeam('Suriname', 'SUR', '#15803d', 'CONCACAF', flagBadge('sr')),
+                makeTeam('Nicaragua', 'NCA', '#0284c7', 'CONCACAF', flagBadge('ni')),
+                makeTeam('Dominican Rep.', 'DOM', '#b91c1c', 'CONCACAF', flagBadge('do')),
+                makeTeam('Cuba', 'CUB', '#1d4ed8', 'CONCACAF', flagBadge('cu')),
+            ],
+        },
+        {
+            id: 'nt_caf',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/0/0a/Confederation_of_African_Football_logo.svg/330px-Confederation_of_African_Football_logo.svg.png',
+            name: 'Timnas Afrika (CAF)',
+            short: 'CAF',
+            country: 'CAF',
+            region: 'AFRICA',
+            isContinentalPool: true,
+            teams: [
+                makeTeam('Morocco', 'MAR', '#991b1b', 'CAF', flagBadge('ma')),
+                makeTeam('Egypt', 'EGY', '#dc2626', 'CAF', flagBadge('eg')),
+                makeTeam('Algeria', 'ALG', '#16a34a', 'CAF', flagBadge('dz')),
+                makeTeam('Tunisia', 'TUN', '#dc2626', 'CAF', flagBadge('tn')),
+                makeTeam('Senegal', 'SEN', '#16a34a', 'CAF', flagBadge('sn')),
+                makeTeam('Ivory Coast', 'CIV', '#ea580c', 'CAF', flagBadge('ci')),
+                makeTeam('Nigeria', 'NGA', '#15803d', 'CAF', flagBadge('ng')),
+                makeTeam('Cameroon', 'CMR', '#15803d', 'CAF', flagBadge('cm')),
+                makeTeam('Mali', 'MLI', '#eab308', 'CAF', flagBadge('ml')),
+                makeTeam('South Africa', 'RSA', '#facc15', 'CAF', flagBadge('za')),
+                makeTeam('DR Congo', 'COD', '#0284c7', 'CAF', flagBadge('cd')),
+                makeTeam('Burkina Faso', 'BFA', '#16a34a', 'CAF', flagBadge('bf')),
+                makeTeam('Ghana', 'GHA', '#eab308', 'CAF', flagBadge('gh')),
+                makeTeam('Cape Verde', 'CPV', '#1d4ed8', 'CAF', flagBadge('cv')),
+                makeTeam('Guinea', 'GUI', '#dc2626', 'CAF', flagBadge('gn')),
+                makeTeam('Gabon', 'GAB', '#facc15', 'CAF', flagBadge('ga')),
+                makeTeam('Equatorial Guinea', 'EQG', '#dc2626', 'CAF', flagBadge('gq')),
+                makeTeam('Zambia', 'ZAM', '#15803d', 'CAF', flagBadge('zm')),
+                makeTeam('Angola', 'ANG', '#b91c1c', 'CAF', flagBadge('ao')),
+                makeTeam('Uganda', 'UGA', '#eab308', 'CAF', flagBadge('ug')),
+                makeTeam('Benin', 'BEN', '#16a34a', 'CAF', flagBadge('bj')),
+                makeTeam('Mozambique', 'MOZ', '#dc2626', 'CAF', flagBadge('mz')),
+                makeTeam('Tanzania', 'TAN', '#0284c7', 'CAF', flagBadge('tz')),
+                makeTeam('Zimbabwe', 'ZIM', '#eab308', 'CAF', flagBadge('zw')),
+            ],
+        },
+        {
+            id: 'nt_ofc',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/5/5e/Oceania_Football_Confederation_logo.svg/330px-Oceania_Football_Confederation_logo.svg.png',
+            name: 'Timnas Oseania (OFC)',
+            short: 'OFC',
+            country: 'OFC',
+            region: 'OCEANIA',
+            isContinentalPool: true,
+            teams: [
+                makeTeam('New Zealand', 'NZL', '#e2e8f0', 'OFC', flagBadge('nz')),
+                makeTeam('Fiji', 'FIJ', '#38bdf8', 'OFC', flagBadge('fj')),
+                makeTeam('Tahiti', 'TAH', '#dc2626', 'OFC', flagBadge('pf')),
+                makeTeam('Papua New Guinea', 'PNG', '#b91c1c', 'OFC', flagBadge('pg')),
+                makeTeam('Solomon Islands', 'SOL', '#eab308', 'OFC', flagBadge('sb')),
+                makeTeam('New Caledonia', 'NCL', '#1d4ed8', 'OFC', flagBadge('nc')),
+                makeTeam('Vanuatu', 'VAN', '#16a34a', 'OFC', flagBadge('vu')),
+                makeTeam('Samoa', 'SAM', '#1e40af', 'OFC', flagBadge('ws')),
+            ],
+        },
     ];
 
     const ALL_POOLS = [...LEAGUE_CATALOG, ...CONTINENTAL_POOLS];
@@ -984,6 +1282,419 @@
                 { leagueId: 'pegadaian_championship', count: 2, offset: 0 },
             ],
         },
+
+        // =====================================================================
+        // OFFICIAL INTERNATIONAL / NATIONAL TEAM TOURNAMENTS (FIFA + ALL 6 CONFEDERATIONS)
+        // =====================================================================
+        {
+            id: 'fifa_world_cup',
+            category: 'national',
+            confederation: 'FIFA • DUNIA',
+            logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/2026_FIFA_World_Cup_emblem.svg/330px-2026_FIFA_World_Cup_emblem.svg.png',
+            name: 'FIFA WORLD CUP',
+            short: 'WORLD CUP',
+            desc: 'Format Resmi FIFA 2026+: 48 Negara • 12 Grup (A-L) • Top 2 + 8 Peringkat 3 Terbaik → 32 Besar s/d Final 1-Leg + Juara 3',
+            regulationsSummary: '48 NEGARA • 12 GRUP (A-L) • SINGLE RR • TOP 2 + 8 PERINGKAT 3 TERBAIK → 32 BESAR–FINAL 1-LEG + JUARA 3',
+            theme: 'ucl',
+            broadcastSkin: 'ucl',
+            mode: 'group_knockout',
+            groupCount: 12,
+            qualifyPerGroup: 2,
+            bestExtraCount: 8,
+            regionalSplit: false,
+            tieBreaker: 'gd',
+            twoLegKnockout: false,
+            homeAwayLeague: false,
+            allowExtraTime: true,
+            includeThirdPlace: true,
+            quotas: [
+                { leagueId: 'nt_uefa', count: 16, offset: 0 },
+                { leagueId: 'nt_caf', count: 9, offset: 0 },
+                { leagueId: 'nt_afc_elite', count: 7, offset: 0 },
+                { leagueId: 'nt_asean', count: 1, offset: 0 }, // Indonesia
+                { leagueId: 'nt_conmebol', count: 7, offset: 0 },
+                { leagueId: 'nt_concacaf', count: 7, offset: 0 },
+                { leagueId: 'nt_ofc', count: 1, offset: 0 },
+            ],
+        },
+        {
+            id: 'afc_asian_cup',
+            category: 'national',
+            confederation: 'AFC • ASIA',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/0/07/AFC_Asian_Cup_logo.svg/330px-AFC_Asian_Cup_logo.svg.png',
+            name: 'AFC ASIAN CUP',
+            short: 'ASIAN CUP',
+            desc: 'Piala Asia Resmi AFC: 24 Negara • 6 Grup (A-F) • Top 2 + 4 Peringkat 3 Terbaik → 16 Besar s/d Final 1-Leg',
+            regulationsSummary: '24 NEGARA • 6 GRUP (A-F) • SINGLE RR • TOP 2 + 4 PERINGKAT 3 TERBAIK → 16B–FINAL 1-LEG',
+            theme: 'ucl',
+            broadcastSkin: 'afc',
+            mode: 'group_knockout',
+            groupCount: 6,
+            qualifyPerGroup: 2,
+            bestExtraCount: 4,
+            regionalSplit: false,
+            tieBreaker: 'h2h',
+            twoLegKnockout: false,
+            homeAwayLeague: false,
+            allowExtraTime: true,
+            includeThirdPlace: false,
+            quotas: [
+                { leagueId: 'nt_afc_elite', count: 24, offset: 0 },
+            ],
+        },
+        {
+            id: 'aff_cup',
+            category: 'national',
+            confederation: 'AFF • ASIA TENGGARA',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/5/59/ASEAN_Championship_logo.svg/330px-ASEAN_Championship_logo.svg.png',
+            name: 'ASEAN CHAMPIONSHIP (PIALA AFF)',
+            short: 'PIALA AFF',
+            desc: 'Piala AFF Resmi: 10 Negara ASEAN • 2 Grup (A-B) • Single RR • Top 2 Lolos → Semifinal & Final 2-Leg',
+            regulationsSummary: '10 NEGARA ASEAN • 2 GRUP (A-B) • SINGLE RR • TOP 2 LOLOS → SEMIFINAL & FINAL 2-LEG',
+            theme: 'liga1',
+            broadcastSkin: 'afc',
+            mode: 'group_knockout',
+            groupCount: 2,
+            qualifyPerGroup: 2,
+            bestExtraCount: 0,
+            regionalSplit: false,
+            tieBreaker: 'h2h',
+            twoLegKnockout: true,
+            homeAwayLeague: false,
+            allowExtraTime: true,
+            includeThirdPlace: false,
+            quotas: [
+                { leagueId: 'nt_asean', count: 10, offset: 0 },
+            ],
+        },
+        {
+            id: 'gulf_cup',
+            category: 'national',
+            confederation: 'AGCFF • TELUK ARAB',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/8/87/Arab_Gulf_Cup_Football_Federation_logo.svg/330px-Arab_Gulf_Cup_Football_Federation_logo.svg.png',
+            name: 'ARABIAN GULF CUP (PIALA TELUK)',
+            short: 'PIALA TELUK',
+            desc: 'Piala Teluk Resmi AGCFF: 8 Negara Teluk Arab • 2 Grup (A-B) • Single RR • Top 2 Lolos → SF & Final 1-Leg',
+            regulationsSummary: '8 NEGARA TELUK • 2 GRUP (A-B) • SINGLE RR • TOP 2 LOLOS → SF & FINAL 1-LEG',
+            theme: 'ucl',
+            broadcastSkin: 'afc',
+            mode: 'group_knockout',
+            groupCount: 2,
+            qualifyPerGroup: 2,
+            bestExtraCount: 0,
+            regionalSplit: false,
+            tieBreaker: 'h2h',
+            twoLegKnockout: false,
+            homeAwayLeague: false,
+            allowExtraTime: true,
+            includeThirdPlace: false,
+            quotas: [
+                { leagueId: 'nt_gulf', count: 8, offset: 0 },
+            ],
+        },
+        {
+            id: 'eaff_e1',
+            category: 'national',
+            confederation: 'EAFF • ASIA TIMUR',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/2/26/East_Asian_Football_Federation_logo.svg/330px-East_Asian_Football_Federation_logo.svg.png',
+            name: 'EAFF E-1 CHAMPIONSHIP',
+            short: 'EAFF E-1',
+            desc: 'Kejuaraan Asia Timur Resmi EAFF: 4 Negara Finalis • Liga Tunggal (Single Round-Robin) • Poin Tertinggi Juara',
+            regulationsSummary: '4 NEGARA ASIA TIMUR • LIGA TUNGGAL (SINGLE RR) • POIN TERTINGGI JUARA',
+            theme: 'ucl',
+            broadcastSkin: 'afc',
+            mode: 'league',
+            groupCount: 1,
+            qualifyPerGroup: 1,
+            bestExtraCount: 0,
+            regionalSplit: false,
+            tieBreaker: 'gd',
+            twoLegKnockout: false,
+            homeAwayLeague: false,
+            allowExtraTime: false,
+            includeThirdPlace: false,
+            quotas: [
+                { leagueId: 'nt_eaff', count: 4, offset: 0 },
+            ],
+        },
+        {
+            id: 'waff_championship',
+            category: 'national',
+            confederation: 'WAFF • ASIA BARAT',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/4/45/West_Asian_Football_Federation_logo.svg/330px-West_Asian_Football_Federation_logo.svg.png',
+            name: 'WAFF CHAMPIONSHIP',
+            short: 'WAFF CUP',
+            desc: 'Kejuaraan Asia Barat Resmi WAFF: 12 Negara • 3 Grup (A-C) • Pos 1 + 1 Runner-Up Terbaik → SF & Final 1-Leg',
+            regulationsSummary: '12 NEGARA ASIA BARAT • 3 GRUP (A-C) • POS 1 + 1 RU TERBAIK → SF & FINAL 1-LEG',
+            theme: 'ucl',
+            broadcastSkin: 'afc',
+            mode: 'group_knockout',
+            groupCount: 3,
+            qualifyPerGroup: 1,
+            bestExtraCount: 1,
+            regionalSplit: false,
+            tieBreaker: 'h2h',
+            twoLegKnockout: false,
+            homeAwayLeague: false,
+            allowExtraTime: true,
+            includeThirdPlace: false,
+            quotas: [
+                { leagueId: 'nt_waff', count: 12, offset: 0 },
+            ],
+        },
+        {
+            id: 'cafa_nations_cup',
+            category: 'national',
+            confederation: 'CAFA • ASIA TENGAH',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/e/ea/Central_Asian_Football_Association_logo.svg/330px-Central_Asian_Football_Association_logo.svg.png',
+            name: 'CAFA NATIONS CUP',
+            short: 'CAFA CUP',
+            desc: 'Piala Asia Tengah Resmi CAFA: 6 Negara • 2 Grup (A-B) • Single RR • Juara Grup Langsung ke Final 1-Leg',
+            regulationsSummary: '6 NEGARA ASIA TENGAH • 2 GRUP (A-B) • SINGLE RR • JUARA GRUP → FINAL 1-LEG',
+            theme: 'ucl',
+            broadcastSkin: 'afc',
+            mode: 'group_knockout',
+            groupCount: 2,
+            qualifyPerGroup: 1,
+            bestExtraCount: 0,
+            regionalSplit: false,
+            tieBreaker: 'h2h',
+            twoLegKnockout: false,
+            homeAwayLeague: false,
+            allowExtraTime: true,
+            includeThirdPlace: false,
+            quotas: [
+                { leagueId: 'nt_cafa', count: 6, offset: 0 },
+            ],
+        },
+        {
+            id: 'saff_championship',
+            category: 'national',
+            confederation: 'SAFF • ASIA SELATAN',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/f/f8/South_Asian_Football_Federation_logo.svg/330px-South_Asian_Football_Federation_logo.svg.png',
+            name: 'SAFF CHAMPIONSHIP',
+            short: 'SAFF CUP',
+            desc: 'Kejuaraan Asia Selatan Resmi SAFF: 8 Negara (7 SAFF + 1 Tamu) • 2 Grup (A-B) • Top 2 → SF & Final 1-Leg',
+            regulationsSummary: '8 NEGARA ASIA SELATAN • 2 GRUP (A-B) • SINGLE RR • TOP 2 → SF & FINAL 1-LEG',
+            theme: 'liga1',
+            broadcastSkin: 'afc',
+            mode: 'group_knockout',
+            groupCount: 2,
+            qualifyPerGroup: 2,
+            bestExtraCount: 0,
+            regionalSplit: false,
+            tieBreaker: 'h2h',
+            twoLegKnockout: false,
+            homeAwayLeague: false,
+            allowExtraTime: true,
+            includeThirdPlace: false,
+            quotas: [
+                { leagueId: 'nt_saff', count: 7, offset: 0 },
+                { leagueId: 'nt_gulf', count: 1, offset: 6 }, // Kuwait (guest)
+            ],
+        },
+        {
+            id: 'fifa_arab_cup',
+            category: 'national',
+            confederation: 'FIFA • ARAB',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/5/50/FIFA_Arab_Cup_2021_logo.svg/330px-FIFA_Arab_Cup_2021_logo.svg.png',
+            name: 'FIFA ARAB CUP',
+            short: 'ARAB CUP',
+            desc: 'Piala Arab Resmi FIFA: 16 Negara Arab (Asia & Afrika Utara) • 4 Grup (A-D) • Top 2 → QF–Final 1-Leg + Juara 3',
+            regulationsSummary: '16 NEGARA ARAB • 4 GRUP (A-D) • SINGLE RR • TOP 2 → QF–FINAL 1-LEG + JUARA 3',
+            theme: 'ucl',
+            broadcastSkin: 'afc',
+            mode: 'group_knockout',
+            groupCount: 4,
+            qualifyPerGroup: 2,
+            bestExtraCount: 0,
+            regionalSplit: false,
+            tieBreaker: 'gd',
+            twoLegKnockout: false,
+            homeAwayLeague: false,
+            allowExtraTime: true,
+            includeThirdPlace: true,
+            quotas: [
+                { leagueId: 'nt_waff', count: 12, offset: 0 },
+                { leagueId: 'nt_caf', count: 4, offset: 0 }, // Morocco, Egypt, Tunisia, Algeria
+            ],
+        },
+        {
+            id: 'uefa_euro',
+            category: 'national',
+            confederation: 'UEFA • EROPA',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/7/74/UEFA_Euro_2024_Logo.svg/330px-UEFA_Euro_2024_Logo.svg.png',
+            name: 'UEFA EURO',
+            short: 'UEFA EURO',
+            desc: 'Piala Eropa Resmi UEFA: 24 Negara • 6 Grup (A-F) • Top 2 + 4 Peringkat 3 Terbaik → 16 Besar s/d Final 1-Leg',
+            regulationsSummary: '24 NEGARA EROPA • 6 GRUP (A-F) • SINGLE RR • TOP 2 + 4 PERINGKAT 3 TERBAIK → 16B–FINAL 1-LEG',
+            theme: 'ucl',
+            broadcastSkin: 'ucl',
+            mode: 'group_knockout',
+            groupCount: 6,
+            qualifyPerGroup: 2,
+            bestExtraCount: 4,
+            regionalSplit: false,
+            tieBreaker: 'h2h',
+            twoLegKnockout: false,
+            homeAwayLeague: false,
+            allowExtraTime: true,
+            includeThirdPlace: false,
+            quotas: [
+                { leagueId: 'nt_uefa', count: 24, offset: 0 },
+            ],
+        },
+        {
+            id: 'uefa_nations_league',
+            category: 'national',
+            confederation: 'UEFA • EROPA',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/1/13/UEFA_Nations_League_logo.svg/330px-UEFA_Nations_League_logo.svg.png',
+            name: 'UEFA NATIONS LEAGUE',
+            short: 'NATIONS LEAGUE',
+            desc: 'Liga Negara UEFA (League A): 16 Negara • 4 Grup (A-D) • Home & Away • Top 2 → QF 2-Leg, SF & Final + Juara 3',
+            regulationsSummary: '16 NEGARA (LEAGUE A) • 4 GRUP • DOUBLE RR (HOME/AWAY) • TOP 2 → KO 2-LEG & FINAL + JUARA 3',
+            theme: 'ucl',
+            broadcastSkin: 'ucl',
+            mode: 'group_knockout',
+            groupCount: 4,
+            qualifyPerGroup: 2,
+            bestExtraCount: 0,
+            regionalSplit: false,
+            tieBreaker: 'h2h',
+            twoLegKnockout: true,
+            homeAwayLeague: true,
+            allowExtraTime: true,
+            includeThirdPlace: true,
+            quotas: [
+                { leagueId: 'nt_uefa', count: 16, offset: 0 },
+            ],
+        },
+        {
+            id: 'copa_america',
+            category: 'national',
+            confederation: 'CONMEBOL • AMERIKA SELATAN',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/8/80/Copa_Am%C3%A9rica_2024_logo.svg/330px-Copa_Am%C3%A9rica_2024_logo.svg.png',
+            name: 'CONMEBOL COPA AMÉRICA',
+            short: 'COPA AMÉRICA',
+            desc: 'Copa América Resmi CONMEBOL: 16 Negara (10 CONMEBOL + 6 CONCACAF) • 4 Grup • Top 2 → QF–Final 1-Leg + Juara 3',
+            regulationsSummary: '16 NEGARA (10 CONMEBOL + 6 TAMU) • 4 GRUP (A-D) • TOP 2 → QF–FINAL 1-LEG + JUARA 3',
+            theme: 'ucl',
+            broadcastSkin: 'ucl',
+            mode: 'group_knockout',
+            groupCount: 4,
+            qualifyPerGroup: 2,
+            bestExtraCount: 0,
+            regionalSplit: false,
+            tieBreaker: 'gd',
+            twoLegKnockout: false,
+            homeAwayLeague: false,
+            allowExtraTime: true,
+            includeThirdPlace: true,
+            quotas: [
+                { leagueId: 'nt_conmebol', count: 10, offset: 0 },
+                { leagueId: 'nt_concacaf', count: 6, offset: 0 },
+            ],
+        },
+        {
+            id: 'concacaf_gold_cup',
+            category: 'national',
+            confederation: 'CONCACAF • AMERIKA UTARA',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/c/c8/2025_CONCACAF_Gold_Cup_logo.svg/330px-2025_CONCACAF_Gold_Cup_logo.svg.png',
+            name: 'CONCACAF GOLD CUP',
+            short: 'GOLD CUP',
+            desc: 'Piala Emas Resmi CONCACAF: 16 Negara Amerika Utara, Tengah & Karibia • 4 Grup • Top 2 → QF–Final 1-Leg',
+            regulationsSummary: '16 NEGARA CONCACAF • 4 GRUP (A-D) • SINGLE RR • TOP 2 → QF–FINAL 1-LEG',
+            theme: 'ucl',
+            broadcastSkin: 'ucl',
+            mode: 'group_knockout',
+            groupCount: 4,
+            qualifyPerGroup: 2,
+            bestExtraCount: 0,
+            regionalSplit: false,
+            tieBreaker: 'gd',
+            twoLegKnockout: false,
+            homeAwayLeague: false,
+            allowExtraTime: true,
+            includeThirdPlace: false,
+            quotas: [
+                { leagueId: 'nt_concacaf', count: 16, offset: 0 },
+            ],
+        },
+        {
+            id: 'concacaf_nations_league',
+            category: 'national',
+            confederation: 'CONCACAF • AMERIKA UTARA',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/2/2b/CONCACAF_Nations_League_logo.svg/330px-CONCACAF_Nations_League_logo.svg.png',
+            name: 'CONCACAF NATIONS LEAGUE',
+            short: 'CONCACAF NL',
+            desc: 'Liga Negara CONCACAF (League A): 12 Negara • 2 Grup (A-B) • Top 2 → SF & Final 1-Leg + Juara 3',
+            regulationsSummary: '12 NEGARA (LEAGUE A) • 2 GRUP (A-B) • SINGLE RR • TOP 2 → SF & FINAL 1-LEG + JUARA 3',
+            theme: 'ucl',
+            broadcastSkin: 'ucl',
+            mode: 'group_knockout',
+            groupCount: 2,
+            qualifyPerGroup: 2,
+            bestExtraCount: 0,
+            regionalSplit: false,
+            tieBreaker: 'gd',
+            twoLegKnockout: false,
+            homeAwayLeague: false,
+            allowExtraTime: true,
+            includeThirdPlace: true,
+            quotas: [
+                { leagueId: 'nt_concacaf', count: 12, offset: 0 },
+            ],
+        },
+        {
+            id: 'caf_afcon',
+            category: 'national',
+            confederation: 'CAF • AFRIKA',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/a/a2/Africa_Cup_of_Nations_logo.svg/330px-Africa_Cup_of_Nations_logo.svg.png',
+            name: 'AFRICA CUP OF NATIONS (AFCON)',
+            short: 'AFCON',
+            desc: 'Piala Afrika Resmi CAF: 24 Negara • 6 Grup (A-F) • Top 2 + 4 Peringkat 3 Terbaik → 16B–Final 1-Leg + Juara 3',
+            regulationsSummary: '24 NEGARA AFRIKA • 6 GRUP (A-F) • TOP 2 + 4 PERINGKAT 3 TERBAIK → 16B–FINAL 1-LEG + JUARA 3',
+            theme: 'ucl',
+            broadcastSkin: 'ucl',
+            mode: 'group_knockout',
+            groupCount: 6,
+            qualifyPerGroup: 2,
+            bestExtraCount: 4,
+            regionalSplit: false,
+            tieBreaker: 'h2h',
+            twoLegKnockout: false,
+            homeAwayLeague: false,
+            allowExtraTime: true,
+            includeThirdPlace: true,
+            quotas: [
+                { leagueId: 'nt_caf', count: 24, offset: 0 },
+            ],
+        },
+        {
+            id: 'ofc_nations_cup',
+            category: 'national',
+            confederation: 'OFC • OSEANIA',
+            logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/5/5e/Oceania_Football_Confederation_logo.svg/330px-Oceania_Football_Confederation_logo.svg.png',
+            name: "OFC MEN'S NATIONS CUP",
+            short: 'OFC CUP',
+            desc: 'Piala Oseania Resmi OFC: 8 Negara Oseania • 2 Grup (A-B) • Single RR • Top 2 → SF & Final 1-Leg + Juara 3',
+            regulationsSummary: '8 NEGARA OSEANIA • 2 GRUP (A-B) • SINGLE RR • TOP 2 → SF & FINAL 1-LEG + JUARA 3',
+            theme: 'ucl',
+            broadcastSkin: 'ucl',
+            mode: 'group_knockout',
+            groupCount: 2,
+            qualifyPerGroup: 2,
+            bestExtraCount: 0,
+            regionalSplit: false,
+            tieBreaker: 'gd',
+            twoLegKnockout: false,
+            homeAwayLeague: false,
+            allowExtraTime: true,
+            includeThirdPlace: true,
+            quotas: [
+                { leagueId: 'nt_ofc', count: 8, offset: 0 },
+            ],
+        },
     ];
 
     function getLeagueById(id) {
@@ -1051,7 +1762,7 @@
      * Supports up to 36 teams, official West/East regional split (Groups A-D West, E-H East),
      * and country-separation across groups!
      */
-    function buildTeamsFromQuotas(quotas, maxTeams = 36, opts = {}) {
+    function buildTeamsFromQuotas(quotas, maxTeams = 48, opts = {}) {
         const { groupCount = 0, regionalSplit = false } = opts || {};
         const result = [];
         const used = new Set();
@@ -1197,6 +1908,34 @@
         'psv eindhoven': ['L. de Jong', 'M. Tillman', 'J. Bakayoko', 'N. Lang', 'R. Pepi', 'I. Saibari'],
         'ajax': ['B. Brobbey', 'W. Weghorst', 'K. Taylor', 'M. Godts', 'B. Traore', 'S. Berghuis'],
         'feyenoord': ['S. Gimenez', 'I. Paixao', 'Q. Timber', 'A. Ueda', 'A. Milambo', 'C. Stengs'],
+        // National Teams (Curated Star Squads)
+        'indonesia': ['Ole Romeny', 'Marselino Ferdinan', 'Ragnar Oratmangoen', 'Rafael Struick', 'Thom Haye', 'Jay Idzes'],
+        'thailand': ['Supachai Chaided', 'Suphanat Mueanta', 'Chanathip Songkrasin', 'Supachok Sarachat', 'Patrik Gustavsson', 'Theerathon'],
+        'vietnam': ['Nguyen Xuan Son', 'Nguyen Tien Linh', 'Nguyen Quang Hai', 'Nguyen Hoang Duc', 'Pham Tuan Hai', 'Bui Vi Hao'],
+        'malaysia': ['Arif Aiman', 'Faisal Halim', 'Romel Morales', 'Paulo Josue', 'Endrick', 'Dion Cools'],
+        'japan': ['A. Ueda', 'T. Kubo', 'K. Mitoma', 'T. Minamino', 'R. Doan', 'W. Endo'],
+        'south korea': ['Son Heung-min', 'Lee Kang-in', 'Hwang Hee-chan', 'Oh Hyeon-gyu', 'Lee Jae-sung', 'Kim Min-jae'],
+        'iran': ['M. Taremi', 'S. Azmoun', 'A. Jahanbakhsh', 'M. Mohebi', 'S. Ghoddos', 'M. Ghaedi'],
+        'australia': ['M. Duke', 'C. Goodwin', 'M. Boyle', 'J. Irvine', 'N. Velupillay', 'H. Souttar'],
+        'saudi arabia': ['S. Al-Dawsari', 'F. Al-Buraikan', 'S. Al-Shehri', 'M. Kanno', 'A. Radif', 'S. Abdulhamid'],
+        'qatar': ['Akram Afif', 'Almoez Ali', 'Yusuf Abdurisag', 'Ahmed Al-Ganehi', 'Jassem Gaber', 'Lucas Mendes'],
+        'iraq': ['Aymen Hussein', 'Mohanad Ali', 'Ali Jasim', 'Youssef Amyn', 'Ibrahim Bayesh', 'Amir Al-Ammari'],
+        'uzbekistan': ['E. Shomurodov', 'A. Fayzullaev', 'J. Masharipov', 'O. Urunov', 'A. Khusanov', 'O. Shukurov'],
+        'argentina': ['L. Messi', 'Lautaro Martinez', 'J. Alvarez', 'A. Mac Allister', 'R. De Paul', 'T. Almada'],
+        'brazil': ['Vinicius Jr', 'Raphinha', 'Rodrygo', 'Endrick', 'Bruno Guimaraes', 'Savinho'],
+        'france': ['K. Mbappe', 'O. Dembele', 'B. Barcola', 'M. Olise', 'R. Kolo Muani', 'E. Camavinga'],
+        'spain': ['Lamine Yamal', 'Nico Williams', 'A. Morata', 'Dani Olmo', 'Pedri', 'M. Oyarzabal'],
+        'england': ['H. Kane', 'J. Bellingham', 'B. Saka', 'P. Foden', 'C. Palmer', 'D. Rice'],
+        'germany': ['J. Musiala', 'F. Wirtz', 'K. Havertz', 'N. Fullkrug', 'J. Kimmich', 'L. Sane'],
+        'portugal': ['C. Ronaldo', 'B. Fernandes', 'Rafael Leao', 'B. Silva', 'P. Neto', 'Vitinha'],
+        'netherlands': ['C. Gakpo', 'M. Depay', 'X. Simons', 'T. Reijnders', 'D. Malen', 'V. van Dijk'],
+        'italy': ['M. Retegui', 'M. Kean', 'N. Barella', 'S. Tonali', 'F. Dimarco', 'G. Raspadori'],
+        'morocco': ['B. Diaz', 'Y. En-Nesyri', 'A. Hakimi', 'S. Rahimi', 'A. Ezzalzouli', 'E. Ben Seghir'],
+        'senegal': ['S. Mane', 'N. Jackson', 'I. Sarr', 'I. Ndiaye', 'P. Sarr', 'K. Koulibaly'],
+        'egypt': ['M. Salah', 'O. Marmoush', 'M. Mohamed', 'Trezeguet', 'Zizo', 'E. Ashour'],
+        'usa': ['C. Pulisic', 'F. Balogun', 'T. Weah', 'G. Reyna', 'W. McKennie', 'R. Pepi'],
+        'mexico': ['R. Jimenez', 'S. Gimenez', 'A. Vega', 'E. Alvarez', 'O. Pineda', 'J. Quinones'],
+        'new zealand': ['C. Wood', 'S. Singh', 'M. Garbett', 'L. Cacace', 'B. Waine', 'K. Barbarouses'],
     };
 
     const REGIONAL_NAME_POOLS = {
@@ -1227,6 +1966,222 @@
     };
 
     const generatedSquadCache = new Map();
+    const nationalSquadCache = new Map();
+    let _clubPrestigeMap = null;
+    let _wikiByIso2 = null;
+    let _nationalIso2Map = null;
+
+    function getClubPrestigeMap() {
+        if (_clubPrestigeMap) return _clubPrestigeMap;
+        _clubPrestigeMap = new Map();
+        const TIER_BASE = {
+            premier_league: 108, la_liga: 106, serie_a: 102, bundesliga: 102, ligue_1: 96,
+            eredivisie: 82, portugal_primeira: 82, belgium_pro: 76, turkey_super_lig: 76,
+            scotland_prem: 72, austria_bundesliga: 72, uefa_other: 70, liga_saudi: 80,
+            liga_jepang: 64, liga_korea: 62, uae_pro_league: 58, qatar_stars: 58,
+            iran_pro_league: 56, australia_aleague: 56, china_super_league: 54, uzbekistan_super: 52,
+            bri_super_league: 48, liga_thailand: 48, liga_malaysia: 46, liga_vietnam: 44,
+            iraq_stars: 44, jordan_pro: 44, singapore_premier: 38, hongkong_premier: 36,
+            philippines_pfl: 36, pegadaian_championship: 28, afc_west_other: 32, afc_east_other: 30,
+        };
+        ALL_POOLS.forEach((pool) => {
+            if (!pool || (pool.id && pool.id.startsWith('nt_'))) return;
+            const base = TIER_BASE[pool.id] || 40;
+            (pool.teams || []).forEach((t, idx) => {
+                const ck = (t.name || '').toLowerCase().trim();
+                if (!ck) return;
+                const rankBonus = Math.max(0, 18 - idx) * 1.1;
+                const score = base + rankBonus;
+                if (!_clubPrestigeMap.has(ck) || _clubPrestigeMap.get(ck) < score) {
+                    _clubPrestigeMap.set(ck, score);
+                }
+            });
+        });
+        return _clubPrestigeMap;
+    }
+
+    function getNationalIso2Map() {
+        if (_nationalIso2Map) return _nationalIso2Map;
+        _nationalIso2Map = new Map();
+        ALL_POOLS.forEach((pool) => {
+            if (!pool || !pool.id || !pool.id.startsWith('nt_')) return;
+            (pool.teams || []).forEach((t) => {
+                const m = (t.badge || '').match(/\/w\d+\/([^.]+)\.png$/i);
+                if (m) _nationalIso2Map.set(t.name.toLowerCase().trim(), m[1].toLowerCase());
+            });
+        });
+        return _nationalIso2Map;
+    }
+
+    function getWikiPlayersByIso2() {
+        if (_wikiByIso2) return _wikiByIso2;
+        _wikiByIso2 = new Map();
+        const wiki = global.WIKI_SQUADS;
+        if (!wiki) return _wikiByIso2;
+        const prestige = getClubPrestigeMap();
+
+        Object.entries(wiki).forEach(([clubKey, players]) => {
+            const ck = clubKey.toLowerCase().trim();
+            const clubScore = prestige.get(ck) || 38;
+            (players || []).forEach((p) => {
+                if (!p || !p.name || !p.nat) return;
+                // Skip dirty Wikipedia template artifacts like "{{ill|..."
+                if (p.name.includes('{{') || p.name.includes('}}')) return;
+                const flagUrl = getFlagUrl(p.nat, ck);
+                const m = flagUrl.match(/\/w\d+\/([^.]+)\.png$/i);
+                if (!m) return;
+                const iso = m[1].toLowerCase();
+                const starter = computeStarterTier(p, ck);
+                const quality = clubScore * starter * (p.loan ? 0.85 : 1.0);
+                if (!_wikiByIso2.has(iso)) _wikiByIso2.set(iso, []);
+                _wikiByIso2.get(iso).push({
+                    name: p.name,
+                    no: p.no ?? null,
+                    nat: p.nat,
+                    pos: p.pos || 'MF',
+                    cap: Boolean(p.cap),
+                    club: clubKey,
+                    _quality: quality,
+                });
+            });
+        });
+        return _wikiByIso2;
+    }
+
+    function resolveNationalTeamIso2(team) {
+        if (!team) return '';
+        const key = (team.name || '').toLowerCase().trim();
+        const map = getNationalIso2Map();
+        if (map.has(key)) return map.get(key);
+        const badgeMatch = (team.badge || '').match(/flagcdn\.com\/w\d+\/([^.]+)\.png$/i);
+        if (badgeMatch) return badgeMatch[1].toLowerCase();
+        if ((team.league || '').toLowerCase() === 'timnas' && team.abbr) {
+            const abbr = team.abbr.toUpperCase().trim();
+            if (NAT_TO_ISO2[abbr]) return NAT_TO_ISO2[abbr];
+        }
+        return '';
+    }
+
+    /**
+     * Builds a balanced 23-player national team squad (3 GK, 8 DF, 6 MF, 6 FW)
+     * by picking the highest-ranked real players of that nationality from WIKI_SQUADS,
+     * boosted by club prestige & curated stars.
+     */
+    function buildNationalSquadFromWiki(team) {
+        const iso = resolveNationalTeamIso2(team);
+        if (!iso) return null;
+        const key = (team.name || '').toLowerCase().trim();
+        const cacheKey = `${iso}::${key}`;
+        if (nationalSquadCache.has(cacheKey)) return nationalSquadCache.get(cacheKey);
+
+        const rawList = getWikiPlayersByIso2().get(iso);
+        if (!rawList || !rawList.length) return null;
+
+        const stars = CLUB_STARS[key] || [];
+        // Deduplicate by lowercase player name, keeping the highest quality entry
+        const bestByName = new Map();
+        rawList.forEach((p) => {
+            const pk = p.name.toLowerCase().trim();
+            let q = p._quality;
+            if (stars.length) {
+                const sIdx = stars.findIndex((st) => {
+                    const stl = st.toLowerCase();
+                    const last = stl.split(/\s+/).pop();
+                    return pk === stl || pk.includes(stl) || (last && last.length >= 4 && pk.includes(last));
+                });
+                if (sIdx >= 0) q *= (4.5 - Math.min(2.0, sIdx * 0.25));
+            }
+            const existing = bestByName.get(pk);
+            if (!existing || q > existing._quality) {
+                bestByName.set(pk, { ...p, _quality: q });
+            }
+        });
+
+        const ranked = Array.from(bestByName.values()).sort((a, b) => b._quality - a._quality);
+        const picked = [];
+        const pickedNames = new Set();
+
+        const takePos = (pos, count) => {
+            let taken = 0;
+            for (const p of ranked) {
+                if (taken >= count) break;
+                const pk = p.name.toLowerCase();
+                if (!pickedNames.has(pk) && p.pos === pos) {
+                    pickedNames.add(pk);
+                    picked.push(p);
+                    taken++;
+                }
+            }
+        };
+
+        // Pick balanced international 23-man squad: 3 GK, 8 DF, 6 MF, 6 FW
+        takePos('GK', 3);
+        takePos('DF', 8);
+        takePos('MF', 6);
+        takePos('FW', 6);
+
+        // Fill up to 23 with next best available players of this country
+        for (const p of ranked) {
+            if (picked.length >= 23) break;
+            const pk = p.name.toLowerCase();
+            if (!pickedNames.has(pk)) {
+                pickedNames.add(pk);
+                picked.push(p);
+            }
+        }
+
+        // Ensure any iconic curated star not in WIKI_SQUADS (e.g. Messi in MLS) is still included
+        const defaultNat = rawList[0].nat || (team.abbr || iso.toUpperCase());
+        stars.forEach((stName, idx) => {
+            const stl = stName.toLowerCase();
+            const last = stl.split(/\s+/).pop();
+            const alreadyIn = picked.some((p) => {
+                const pk = p.name.toLowerCase();
+                return pk === stl || pk.includes(stl) || (last && last.length >= 4 && pk.includes(last));
+            });
+            if (!alreadyIn) {
+                picked.unshift({
+                    name: stName,
+                    no: idx === 0 ? 10 : null,
+                    nat: defaultNat,
+                    pos: idx < 3 ? 'FW' : 'MF',
+                    cap: idx === 0,
+                    _quality: 9999 - idx,
+                });
+            }
+        });
+
+        // Clean final squad objects with unique international shirt numbers (1..23+)
+        const usedNos = new Set();
+        const preferredPosNos = {
+            GK: [1, 12, 23, 13],
+            DF: [2, 3, 4, 5, 6, 15, 16, 17, 22],
+            MF: [8, 6, 14, 18, 19, 20, 21, 16],
+            FW: [9, 10, 7, 11, 19, 20, 21, 17],
+        };
+        const finalSquad = picked.slice(0, 26).map((p) => {
+            let num = Number(p.no);
+            if (!Number.isFinite(num) || num < 1 || num > 99 || usedNos.has(num)) {
+                const prefs = preferredPosNos[p.pos] || [];
+                num = prefs.find((n) => !usedNos.has(n));
+                if (!num) {
+                    num = 1;
+                    while (usedNos.has(num)) num++;
+                }
+            }
+            usedNos.add(num);
+            return {
+                name: p.name,
+                no: num,
+                nat: p.nat || defaultNat,
+                pos: p.pos || 'MF',
+                cap: Boolean(p.cap),
+            };
+        });
+
+        nationalSquadCache.set(cacheKey, finalSquad);
+        return finalSquad;
+    }
 
     function hashString(str) {
         let h = 2166136261;
@@ -1253,7 +2208,10 @@
         // Priority 1: Real synced Wikipedia Current Squads (js/squads-data.js)
         const wikiSquad = global.WIKI_SQUADS && global.WIKI_SQUADS[key];
         if (Array.isArray(wikiSquad) && wikiSquad.length) return wikiSquad;
-        // Priority 2: Curated star squads
+        // Priority 2: Auto-selected Best National Team Squad from WIKI_SQUADS by nationality
+        const nationalSquad = buildNationalSquadFromWiki(team);
+        if (Array.isArray(nationalSquad) && nationalSquad.length) return nationalSquad;
+        // Priority 3: Curated star squads
         if (CLUB_STARS[key]) return CLUB_STARS[key].map((name, i) => ({ name, no: null, nat: '', pos: i < 2 ? 'FW' : 'MF' }));
         if (generatedSquadCache.has(key)) return generatedSquadCache.get(key);
 

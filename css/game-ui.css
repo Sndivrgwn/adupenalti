@@ -798,6 +798,9 @@ body.in-lobby .top-bar {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+    max-height: 230px;
+    overflow-y: auto;
+    padding-right: 4px;
 }
 
 /* ==========================================================================

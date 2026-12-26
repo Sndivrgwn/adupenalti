@@ -364,9 +364,9 @@
      * - regionalSplit: labels West (first half) & East (second half) for official AFC formats
      */
     function createGroups(teams, { groupCount = 2, doubleRound = false, halfMinutes = 5, preserveOrder = false, regionalSplit = false, matchesPerTeam = 0 } = {}) {
-        const letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+        const letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'];
         const minGroups = matchesPerTeam > 0 ? 1 : 2;
-        const maxGroups = Math.min(8, Math.max(minGroups, Math.floor(teams.length / 2)));
+        const maxGroups = Math.min(12, Math.max(minGroups, Math.floor(teams.length / 2)));
         const count = Math.max(minGroups, Math.min(maxGroups, Math.round(Number(groupCount) || 2)));
         const westGroupCount = regionalSplit ? Math.ceil(count / 2) : 0;
 

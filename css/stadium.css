@@ -2118,6 +2118,10 @@ body.clean-broadcast .broadcast-exit-pill {
 .sfx-chip {
     height: 26px;
     padding: 0 9px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     background: #0d1522;
     border: 1px solid var(--border-strong);
     font-family: var(--font-mono);

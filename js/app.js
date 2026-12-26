@@ -2525,11 +2525,25 @@
         });
         el.sfxChantChips.appendChild(randBtn);
 
-        chants.forEach((c) => {
+        const isMatchedTeam = (c) => {
+            const keys = Array.isArray(c.teamMatches) && c.teamMatches.length
+                ? c.teamMatches
+                : (c.teamMatch ? [c.teamMatch] : []);
+            return keys.some((k) => nameA.includes(k) || nameB.includes(k));
+        };
+
+        // Put team-matching chants first so relevant club chants are immediately reachable
+        const orderedChants = chants.slice().sort((a, b) => {
+            const ma = isMatchedTeam(a) ? 0 : 1;
+            const mb = isMatchedTeam(b) ? 0 : 1;
+            return ma - mb;
+        });
+
+        orderedChants.forEach((c) => {
             const btn = document.createElement('button');
             btn.type = 'button';
             const isPlaying = activeId === c.id;
-            const isTeamMatch = Boolean(c.teamMatch && (nameA.includes(c.teamMatch) || nameB.includes(c.teamMatch)));
+            const isTeamMatch = isMatchedTeam(c);
             btn.className = 'sfx-chip' + (isPlaying ? ' is-playing' : '') + (isTeamMatch ? ' is-team-match' : '');
             btn.textContent = isPlaying ? `■ ${c.short}` : `▶ ${c.short}`;
             btn.title = c.label;
@@ -2857,7 +2871,7 @@
         return byes === 0 ? `${d.size} TIM → BAGAN ${cap} SLOT PENUH` : `${d.size} TIM → BAGAN ${cap} SLOT (${byes} BYE OTOMATIS)`;
     }
 
-    function buildUniqueDraftRoster(currentRoster, theme, maxCount = 36) {
+    function buildUniqueDraftRoster(currentRoster, theme, maxCount = 48) {
         const result = [];
         const used = new Set();
         (currentRoster || []).forEach((t) => {
@@ -2911,7 +2925,7 @@
             matchesPerTeam: tournament.matchesPerTeam || 0,
             regulationsSummary: tournament.regulationsSummary || '',
             quotas: [],
-            teams: buildUniqueDraftRoster(currentRoster, tournament.theme, 36),
+            teams: buildUniqueDraftRoster(currentRoster, tournament.theme, 48),
         };
         el.inputTournamentName.value = tournament.name;
         renderWizard();
@@ -2930,7 +2944,7 @@
         d.broadcastSkin = CDB.getBroadcastSkinForPool(lg);
         d.logo = lg.logo || '';
         d.playMode = 'match';
-        d.size = Math.min(36, lg.teams.length);
+        d.size = Math.min(48, lg.teams.length);
         d.homeAwayLeague = Boolean(lg.homeAway);
         d.twoLegKnockout = false;
         d.allowExtraTime = false;
@@ -2944,7 +2958,7 @@
         d.teams = buildUniqueDraftRoster(
             lg.teams.map((t) => ({ ...t, sourceLeagueId: lg.id, country: lg.country })),
             d.theme,
-            36
+            48
         );
         el.inputTournamentName.value = lg.name.toUpperCase();
         renderWizard();
@@ -2959,7 +2973,7 @@
 
         const clonedQuotas = tpl.quotas.map((q) => ({ ...q }));
         const total = clonedQuotas.reduce((sum, q) => sum + (q.count || 0), 0);
-        const generated = CDB.buildTeamsFromQuotas(clonedQuotas, 36, {
+        const generated = CDB.buildTeamsFromQuotas(clonedQuotas, 48, {
             groupCount: tpl.groupCount || 4,
             regionalSplit: Boolean(tpl.regionalSplit),
         });
@@ -2969,7 +2983,7 @@
         d.broadcastSkin = CDB.getBroadcastSkinForTemplate(tpl);
         d.logo = tpl.logo || '';
         d.playMode = 'match';
-        d.size = Math.max(4, Math.min(36, total || generated.length));
+        d.size = Math.max(4, Math.min(48, total || generated.length));
         d.groupCount = tpl.groupCount || 4;
         d.qualifyPerGroup = tpl.qualifyPerGroup || 2;
         d.bestExtraCount = tpl.bestExtraCount || 0;
@@ -2983,7 +2997,7 @@
         d.includeThirdPlace = Boolean(tpl.includeThirdPlace);
         d.startEmpty = false;
         d.quotas = clonedQuotas;
-        d.teams = buildUniqueDraftRoster(generated, d.theme, 36);
+        d.teams = buildUniqueDraftRoster(generated, d.theme, 48);
         el.inputTournamentName.value = tpl.name;
         renderWizard();
     }
@@ -3033,28 +3047,35 @@
                 el.templateCardsGrid.appendChild(btn);
             });
         } else {
-            CDB.getAllTournamentTemplates().forEach((tpl) => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                const sel = ui.selectedTemplateId === `tpl:${tpl.id}`;
-                const totalSlots = tpl.quotas.reduce((s, q) => s + q.count, 0);
-                const pillTxt = tpl.matchesPerTeam > 0
-                    ? `${totalSlots} TIM • ${tpl.matchesPerTeam} LAGA`
-                    : `${totalSlots} TIM • ${tpl.groupCount}G`;
-                const subTxt = tpl.matchesPerTeam > 0
-                    ? (tpl.regionalSplit ? 'WEST / EAST LIGA' : 'LEAGUE PHASE')
-                    : (tpl.regionalSplit ? 'WEST / EAST' : (tpl.theme === 'liga1' ? 'INDONESIA' : 'UEFA'));
-                btn.className = 'template-card is-tile' + (sel ? ' selected' : '');
-                btn.title = tpl.desc;
-                btn.innerHTML = `
-                    <span class="template-tile-pill">${pillTxt}</span>
-                    ${buildCompetitionLogoHTML(tpl.logo, tpl.short, 'comp-logo-box lg')}
-                    <span class="template-tile-name">${tpl.short}</span>
-                    <span class="template-tile-sub">${subTxt}</span>
-                `;
-                btn.addEventListener('click', () => applyTournamentTemplate(tpl.id));
-                el.templateCardsGrid.appendChild(btn);
-            });
+            const wantNational = ui.templateTab === 'national';
+            CDB.getAllTournamentTemplates()
+                .filter((tpl) => (wantNational ? tpl.category === 'national' : tpl.category !== 'national'))
+                .forEach((tpl) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    const sel = ui.selectedTemplateId === `tpl:${tpl.id}`;
+                    const totalSlots = tpl.quotas.reduce((s, q) => s + q.count, 0);
+                    const pillTxt = tpl.matchesPerTeam > 0
+                        ? `${totalSlots} TIM • ${tpl.matchesPerTeam} LAGA`
+                        : (tpl.mode === 'league'
+                            ? `${totalSlots} TIM • LIGA`
+                            : `${totalSlots} TIM • ${tpl.groupCount}G`);
+                    const subTxt = tpl.confederation
+                        ? tpl.confederation
+                        : (tpl.matchesPerTeam > 0
+                            ? (tpl.regionalSplit ? 'WEST / EAST LIGA' : 'LEAGUE PHASE')
+                            : (tpl.regionalSplit ? 'WEST / EAST' : (tpl.theme === 'liga1' ? 'INDONESIA' : 'UEFA')));
+                    btn.className = 'template-card is-tile' + (sel ? ' selected' : '');
+                    btn.title = tpl.desc;
+                    btn.innerHTML = `
+                        <span class="template-tile-pill">${pillTxt}</span>
+                        ${buildCompetitionLogoHTML(tpl.logo, tpl.short, 'comp-logo-box lg')}
+                        <span class="template-tile-name">${tpl.short}</span>
+                        <span class="template-tile-sub">${subTxt}</span>
+                    `;
+                    btn.addEventListener('click', () => applyTournamentTemplate(tpl.id));
+                    el.templateCardsGrid.appendChild(btn);
+                });
         }
         // Show official regulations summary banner when a template is selected
         if (el.templateRegBanner) {
@@ -3079,9 +3100,9 @@
         }
 
         const total = d.quotas.reduce((s, q) => s + (q.count || 0), 0);
-        el.quotaBuilderTotal.textContent = `TOTAL KUOTA: ${total} / 36 TIM`;
-        el.quotaBuilderTotal.style.color = total > 36 ? '#ff6b6b' : (total < 2 ? '#f5b800' : '#5ef296');
-        el.btnApplyQuotas.disabled = total < 2 || total > 36;
+        el.quotaBuilderTotal.textContent = `TOTAL KUOTA: ${total} / 48 TIM`;
+        el.quotaBuilderTotal.style.color = total > 48 ? '#ff6b6b' : (total < 2 ? '#f5b800' : '#5ef296');
+        el.btnApplyQuotas.disabled = total < 2 || total > 48;
 
         // Populate "Add League / Association" dropdown with ALL 33 pools (14 leagues + 19 AFC/UEFA MAs)
         const usedIds = new Set(d.quotas.map((q) => q.leagueId));
@@ -3116,7 +3137,7 @@
                 if (q.count > 0) { q.count--; renderQuotaBuilder(); }
             });
             row.querySelector('.q-plus').addEventListener('click', () => {
-                if (q.count < lg.teams.length && total < 36) { q.count++; renderQuotaBuilder(); }
+                if (q.count < lg.teams.length && total < 48) { q.count++; renderQuotaBuilder(); }
             });
             row.querySelector('.quota-row-del').addEventListener('click', () => {
                 d.quotas.splice(idx, 1);
@@ -3130,13 +3151,13 @@
         if (!CDB) return;
         const d = ui.draft;
         const activeQuotas = (d.quotas || []).filter((q) => q.count > 0);
-        const generated = CDB.buildTeamsFromQuotas(activeQuotas, 36, {
+        const generated = CDB.buildTeamsFromQuotas(activeQuotas, 48, {
             groupCount: d.mode === 'group_knockout' ? d.groupCount : 0,
             regionalSplit: Boolean(d.regionalSplit),
         });
         if (!generated.length) return;
-        d.size = Math.max(d.mode === 'league' ? 3 : (d.mode === 'group_knockout' ? 4 : 1), Math.min(36, generated.length));
-        d.teams = buildUniqueDraftRoster(generated, d.theme, 36);
+        d.size = Math.max(d.mode === 'league' ? 3 : (d.mode === 'group_knockout' ? 4 : 1), Math.min(48, generated.length));
+        d.teams = buildUniqueDraftRoster(generated, d.theme, 48);
         renderWizard();
     }
 
@@ -3144,13 +3165,13 @@
         const d = ui.draft;
         const activeClass = d.theme === 'ucl' ? ' active-ucl' : ' active-liga1';
 
-        // Clamp size & flexible group settings (up to 36 teams, 1-8 groups)
+        // Clamp size & flexible group settings (up to 48 teams, 1-12 groups)
         const minSize = d.mode === 'league' ? 3 : (d.mode === 'group_knockout' ? 4 : 1);
         if (d.size < minSize) d.size = minSize;
-        if (d.size > 36) d.size = 36;
+        if (d.size > 48) d.size = 48;
 
         const minGroups = d.matchesPerTeam > 0 ? 1 : 2;
-        const maxGroups = Math.min(8, Math.max(minGroups, Math.floor(d.size / 2)));
+        const maxGroups = Math.min(12, Math.max(minGroups, Math.floor(d.size / 2)));
         if (d.groupCount > maxGroups) d.groupCount = maxGroups;
         if (d.groupCount < minGroups) d.groupCount = minGroups;
 
@@ -3198,10 +3219,10 @@
         el.halfScaleHint.textContent = `${d.halfMinutes} menit real = 45 menit bola (1 menit real ≈ ${perMin} menit bola).`;
 
         el.inputSizeNumber.min = minSize;
-        el.inputSizeNumber.max = 36;
+        el.inputSizeNumber.max = 48;
         el.inputSizeNumber.value = d.size;
         el.btnDraftSizeMinus.disabled = d.size <= minSize;
-        el.btnDraftSizePlus.disabled = d.size >= 36;
+        el.btnDraftSizePlus.disabled = d.size >= 48;
         el.sizeStructureNote.textContent = formatStructureNote(d);
 
         el.groupConfigBox.classList.toggle('hidden', d.mode !== 'group_knockout');
@@ -3311,7 +3332,7 @@
         el.rosterEditorGrid.innerHTML = '';
 
         if (d.mode === 'group_knockout' && d.groupCount >= 2) {
-            const letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+            const letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'];
             const grid = document.createElement('div');
             grid.className = 'wizard-groups-grid';
 
@@ -3662,6 +3683,9 @@
     if (el.btnTabChant) {
         el.btnTabChant.addEventListener('click', () => {
             ui.ledgerTab = 'chant';
+            if (typeof audio.refreshChants === 'function') {
+                audio.refreshChants();
+            }
             renderStadium();
         });
     }
@@ -4004,6 +4028,7 @@
         if (!m) return;
         m.clock.phase = 'ET1';
         m.clock.elapsedSec = 0;
+        audio.playKickoffWhistle();
         BE.saveTournament(tournament);
         startClock();
     });
@@ -4092,7 +4117,7 @@
     el.btnDraftSizePlus.addEventListener('click', () => { ui.draft.size++; renderWizard(); });
     el.inputSizeNumber.addEventListener('input', () => {
         const v = parseInt(el.inputSizeNumber.value, 10);
-        if (!Number.isNaN(v) && v >= 1 && v <= 36) { ui.draft.size = v; renderWizard(); }
+        if (!Number.isNaN(v) && v >= 1 && v <= 48) { ui.draft.size = v; renderWizard(); }
     });
     el.sizeQuickChips.querySelectorAll('button').forEach((b) => {
         b.addEventListener('click', () => { ui.draft.size = Number(b.dataset.size); renderWizard(); });
@@ -4145,7 +4170,7 @@
         const lid = el.selectAddQuotaLeague.value;
         if (!lid) return;
         const total = (ui.draft.quotas || []).reduce((s, q) => s + (q.count || 0), 0);
-        const addCount = total < 36 ? 1 : 0;
+        const addCount = total < 48 ? 1 : 0;
         ui.draft.quotas.push({ leagueId: lid, count: addCount, offset: 0 });
         renderQuotaBuilder();
     });
